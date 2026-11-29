@@ -139,6 +139,23 @@ NCCHCryptoFile::NCCHCryptoFile(const std::string& out_file, bool encrypted_conte
     }
 }
 
+NCCHCryptoFile::NCCHCryptoFile(std::unique_ptr<FileUtil::IOFileBase> out_file)
+    : file(std::move(out_file)), decryption_authorized(true) {
+    if (!file || !file->IsOpen()) {
+        is_error = true;
+    }
+}
+
+bool NCCHCryptoFile::Close() {
+    if (!file) {
+        return false;
+    }
+    const bool good = file->IsGood();
+    const bool closed = file->Close();
+    file.reset();
+    return good && closed && !is_error;
+}
+
 void NCCHCryptoFile::Write(const u8* buffer, std::size_t length) {
     if (is_error)
         return;

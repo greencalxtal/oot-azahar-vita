@@ -277,6 +277,11 @@ void ClearTitleValues(const std::string& title);
     return static_cast<int>(scale * 4.0f + 0.5f) - 4;
 }
 
+/// Whether the bottom screen's draws are left out while the layout shows the top screen alone
+/// (the built-in single screen layout, not swapped): SgxdRenderer::RenderThread's
+/// SetBottomScreenHidden, followed as the layout changes. Off unless a build turns it on.
+void SetSkipHiddenBottom(bool on);
+
 /// A launch argument's or a command's value, for the rest of the session. A menu's change to the
 /// option takes the pin away: what the player chose last is what runs.
 void Pin(Option option, int value);

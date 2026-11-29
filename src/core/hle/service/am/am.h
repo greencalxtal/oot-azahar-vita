@@ -130,11 +130,17 @@ using ProgressCallback = void(std::size_t, std::size_t);
 class NCCHCryptoFile final {
 public:
     NCCHCryptoFile(const std::string& out_file, bool encrypted_content);
+    /// Writes the decrypted NCCH into `out_file` as it is given (plain, or a Z3DS writer the
+    /// caller made), for a CIA the player decrypts with the keys of their own console
+    /// (FileSys::DecryptCia): decryption is authorized from the start.
+    explicit NCCHCryptoFile(std::unique_ptr<FileUtil::IOFileBase> out_file);
 
     void Write(const u8* buffer, std::size_t length);
     bool IsError() {
         return is_error;
     }
+    /// Closes the output (a Z3DS writer writes its seek table there). False when it failed.
+    bool Close();
 
 private:
     friend class CIAFile;

@@ -1,0 +1,77 @@
+// Copyright 2026 Azahar Emulator Project
+// Licensed under GPLv2 or any later version
+// Refer to the license.txt file included.
+
+#pragma once
+
+#include <functional>
+#include <string>
+#include "common/common_types.h"
+
+/**
+ * The Ocarina of Time 3D edition (AZAHAR_OOT3D_EDITION): an app of its own that starts the game
+ * at once, with no game list.
+ *
+ * The player copies their CIA, encrypted or not, into ux0:data/oot3d/ (of several, the one
+ * changed last counts). The first start with that CIA decrypts its game once into
+ * ux0:data/oot3d/cache/ (FileSys::DecryptCia, a minute or two) with the emulator's own keys, or
+ * with an aes_keys.txt the player put beside the CIA (optional, over them); every start after
+ * runs that file, checked by its hashes first. A stamp beside the cache (name, size, time and
+ * the TMD's content hash) ties it to the CIA it came from: a CIA the player rebuilt is decrypted
+ * again, and the old cache deleted. The CIA stays as it was. A decrypted .3ds/.cci/.cxi there
+ * runs as it is.
+ *
+ * The vpk may carry a LayeredFS mod (app0:mods/<title ID>/, the single screen HUD), copied to
+ * the emulator's load/mods/ when it differs from the copy there; a mod the player put there
+ * themself is left alone. The game's own settings get the single screen layout and the right
+ * stick as the C-stick the first time; the player's later changes stay.
+ *
+ * ux0:data/oot3d/env.txt, KEY=VALUE per line, turns the edition's switches (EnvValue).
+ */
+namespace VitaFrontend::Oot3d {
+
+inline constexpr char DataDirectory[] = "ux0:data/oot3d/";
+inline constexpr char CacheDirectory[] = "ux0:data/oot3d/cache/";
+inline constexpr char UserKeysFile[] = "ux0:data/oot3d/aes_keys.txt";
+inline constexpr char EnvFile[] = "ux0:data/oot3d/env.txt";
+inline constexpr char BundledModsDirectory[] = "app0:mods/";
+
+/// Ocarina of Time 3D's title IDs (JPN, USA, EUR, KOR, CHN/TWN).
+[[nodiscard]] bool IsOcarinaOfTime3d(u64 title_id);
+
+/// ux0:data/oot3d/env.txt's value for `key`, or `fallback`. Read once.
+[[nodiscard]] int EnvValue(const char* key, int fallback);
+
+/// What a step shows: a line of text and a fraction done (below 0, no bar). Called often during
+/// the decryption; it presents a frame.
+using ShowProgress = std::function<void(const std::string& text, float fraction)>;
+
+struct PreparedGame {
+    /// The file to load; empty on an error.
+    std::string path;
+    u64 title_id = 0;
+    /// What went wrong, for the player, with what to do; empty on success.
+    std::string error;
+};
+
+/**
+ * Finds the game in ux0:data/oot3d/ and makes it loadable: the cached decryption of a CIA
+ * (decrypting it first when there is none, or the one there fails its hashes), or a decrypted
+ * file as it is. One CIA or game file is expected; with several, the first by name.
+ */
+[[nodiscard]] PreparedGame PrepareGame(const ShowProgress& show);
+
+/// Copies the vpk's mod for `title_id` (app0:mods/<ID>/) into the emulator's load/mods/<ID>/,
+/// when the copy there is not the vpk's version and is the vpk's (or none). Turned off with
+/// OOT_MODS=0, which also takes the vpk's copy away.
+void InstallBundledMods(u64 title_id);
+
+/// The game's own settings, the first time it runs: the single screen layout, the right stick
+/// as the C-stick (the mod's free camera). Settings the player chose later stay as they are.
+void ApplyFirstRunSettings(const std::string& game_path);
+
+/// The edition's switches that follow the settings: the bottom screen's draws left out while the
+/// top screen shows alone (OOT_HIDEBOTTOM, on by default).
+void ApplyRuntimeSwitches();
+
+} // namespace VitaFrontend::Oot3d

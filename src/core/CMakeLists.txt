@@ -57,6 +57,8 @@ add_library(citra_core STATIC EXCLUDE_FROM_ALL
     file_sys/certificate.h
     file_sys/cia_container.cpp
     file_sys/cia_container.h
+    file_sys/cia_decrypt.cpp
+    file_sys/cia_decrypt.h
     file_sys/directory_backend.h
     file_sys/disk_archive.cpp
     file_sys/disk_archive.h

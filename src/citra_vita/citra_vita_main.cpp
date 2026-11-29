@@ -87,6 +87,9 @@
 #include "core/hle/service/service.h"
 #include "core/loader/loader.h"
 #include "core/loader/title_patches.h"
+#ifdef AZAHAR_OOT3D_EDITION
+#include "citra_vita/oot3d_edition.h"
+#endif
 #include "core/movie.h"
 #include "video_core/gpu.h"
 #include "video_core/renderer_sgxd/sgxd_flags.h"
@@ -2949,6 +2952,60 @@ void ShowStartError(const std::string& message) {
     VitaFrontend::ShowGxmNotice(Tr("Azahar can't start"), message, "", Tr("Close"));
 }
 
+#ifdef AZAHAR_OOT3D_EDITION
+/**
+ * The Ocarina of Time 3D edition's whole run (oot3d_edition.h): the game prepared (its CIA
+ * decrypted the first time), the vpk's mod and the game's first settings in place, and the game
+ * run until the player closes it. No game list: closing the game closes the app.
+ */
+void RunOot3dEdition(Core::System& system, VitaFrontend::EmuWindowVita& window,
+                     VitaFrontend::Ui& ui) {
+    namespace Oot3d = VitaFrontend::Oot3d;
+    const auto present = [&] {
+        VitaFrontend::CrashReport::StallWatchBeat();
+        window.PollEvents();
+        ui.Update();
+        window.Present(&ui);
+    };
+    const auto show = [&](const std::string& text, float fraction) {
+        ui.SetStatusMessage(text);
+        ui.SetProgress(fraction);
+        present();
+    };
+    Oot3d::PreparedGame game = Oot3d::PrepareGame(show);
+    ui.ClearStatusMessage();
+    if (!game.error.empty()) {
+        LOG_ERROR(Frontend, "oot3d: {}", game.error);
+        // As the crash notice: until X or O is pressed and let go.
+        ui.SetStatusMessage(game.error + "\n\nPulsa X u O para salir.");
+        int phase = 0;
+        while (phase < 3 && !window.IsQuitRequested()) {
+            present();
+            sceDisplayWaitVblankStart();
+            SceCtrlData pad{};
+            const bool held = sceCtrlPeekBufferPositive(0, &pad, 1) > 0 &&
+                              (pad.buttons & (SCE_CTRL_CROSS | SCE_CTRL_CIRCLE)) != 0;
+            if (held == (phase == 1)) {
+                phase++;
+            }
+        }
+        ui.ClearStatusMessage();
+        return;
+    }
+    if (game.title_id == 0) {
+        // A decrypted file: its NCCH names it.
+        if (auto loader = Loader::GetLoader(game.path)) {
+            loader->ReadProgramId(game.title_id);
+        }
+    }
+    Oot3d::InstallBundledMods(game.title_id);
+    Oot3d::ApplyFirstRunSettings(game.path);
+    Oot3d::ApplyRuntimeSwitches();
+    LOG_INFO(Frontend, "oot3d: starting {} ({:016X})", game.path, game.title_id);
+    static_cast<void>(RunTitle(system, window, ui, game.path));
+}
+#endif
+
 /// The emulator proper. Runs on a thread of its own; see main.
 int EmulatorMain() {
     // This thread drives the guest (which itself runs on the detached core 2, outside the
@@ -3158,6 +3215,12 @@ int EmulatorMain() {
 #endif
     if (IsCapture(replay)) {
         RunReplay(system, window, replay);
+        running = false;
+    } else
+#endif
+#ifdef AZAHAR_OOT3D_EDITION
+    if (true) {
+        RunOot3dEdition(system, window, ui);
         running = false;
     } else
 #endif

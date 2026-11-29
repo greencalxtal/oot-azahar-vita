@@ -31,12 +31,14 @@ int sceNetCtlAdhocConnectSsid(const char* ssid);
 int sceNetCtlAdhocShellEventA(int which);
 int sceNetCtlAdhocShellEventB(int which);
 
-struct SceNpCommunicationConfig {
+// Its own name: newer vita-headers declare SceNpCommunicationConfig in <psp2/np/common.h>,
+// older ones do not. The layout is the same three pointers.
+struct AzaharNpCommunicationConfig {
     const SceNpCommunicationId* comm_id;
     const void* passphrase;
     const void* signature;
 };
-int sceNpInit(const SceNpCommunicationConfig* config, void* option);
+int sceNpInit(const AzaharNpCommunicationConfig* config, void* option);
 int sceNpTerm(void);
 }
 
@@ -156,7 +158,7 @@ bool ConnectNow() {
         }
         SceNpCommunicationId id{};
         std::memcpy(id.data, CommId, sizeof(id.data));
-        const SceNpCommunicationConfig config{&id, nullptr, nullptr};
+        const AzaharNpCommunicationConfig config{&id, nullptr, nullptr};
         const int np = sceNpInit(&config, nullptr);
         LOG_INFO(Frontend, "adhoc: NP with communication ID {}: {:08x}", CommId,
                  static_cast<unsigned>(np));

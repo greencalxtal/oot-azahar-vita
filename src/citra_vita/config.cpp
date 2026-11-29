@@ -227,6 +227,19 @@ Source SourceLocked(Option option) {
                                                                               : Source::AllGames;
 }
 
+/// SetSkipHiddenBottom's: the bottom screen's draws left out while no layout shows it.
+std::atomic<bool> skip_hidden_bottom{false};
+
+/// Whether the effective layout shows the top screen alone: the built-in single screen layout,
+/// not swapped. A custom layout may show both; it keeps the bottom screen drawn.
+void ApplyBottomScreenHiddenLocked() {
+    const bool top_alone =
+        EffectiveLocked(Option::ScreenLayout) == static_cast<int>(Layout::SingleScreen) &&
+        EffectiveLocked(Option::SwapScreens) == 0;
+    SgxdRenderer::RenderThread::SetBottomScreenHidden(
+        skip_hidden_bottom.load(std::memory_order_relaxed) && top_alone);
+}
+
 /// Writes the option's effective value where the emulator reads it.
 void ApplyLocked(Option option) {
     const int value = EffectiveLocked(option);
@@ -244,9 +257,11 @@ void ApplyLocked(Option option) {
             Settings::values.layout_option = layouts[static_cast<std::size_t>(value)];
             EmuWindowVita::SetLayout(static_cast<Layout>(value));
         }
+        ApplyBottomScreenHiddenLocked();
         break;
     case Option::SwapScreens:
         Settings::values.swap_screen = value != 0;
+        ApplyBottomScreenHiddenLocked();
         break;
     case Option::OverlayOpacity:
         EmuWindowVita::SetOverlayOpacity(static_cast<u32>(value));
@@ -978,6 +993,12 @@ std::vector<ChangedOption> OptionsOfKeys(std::string_view keys) {
         keys = comma == std::string_view::npos ? std::string_view{} : keys.substr(comma + 1);
     }
     return options;
+}
+
+void SetSkipHiddenBottom(bool on) {
+    std::scoped_lock lock{mutex};
+    skip_hidden_bottom.store(on, std::memory_order_relaxed);
+    ApplyBottomScreenHiddenLocked();
 }
 
 } // namespace VitaFrontend::Config

@@ -186,7 +186,9 @@ add_executable(citra_vita ${CITRA_VITA_SOURCES})
 # is what lets the newlib heap below hold the guest's 128 MB FCRAM and still leave the
 # emulator real working room. Without it the ceiling was 210 MB with ~7 MB spare in-game,
 # and one large FS read's std::bad_alloc froze the guest (see hle_ipc.h's async sections).
-set(VITA_MKSFOEX_FLAGS "${VITA_MKSFOEX_FLAGS} -d ATTRIBUTE2=12")
+set(VITA_MKSFOEX_FLAGS_BASE "${VITA_MKSFOEX_FLAGS} -d ATTRIBUTE2=12")
+set(VITA_PACK_VPK_FLAGS_BASE "${VITA_PACK_VPK_FLAGS}")
+set(VITA_MKSFOEX_FLAGS "${VITA_MKSFOEX_FLAGS_BASE}")
 
 set(VITA_TITLEID "AZAHARPSV")
 set(VITA_APP_NAME "Azahar")
@@ -245,6 +247,42 @@ vita_create_vpk(citra_vita.vpk ${VITA_TITLEID} citra_vita.self
 # The plugin is made in vita_native/: the vpk waits for it, and for the bubble's eboot.
 add_dependencies(citra_vita.vpk-vpk azaharnative.skprx-self azahar_bubble.self-self)
 
+# The Ocarina of Time 3D edition (on request: "ninja citra_vita_oot3d.vpk-vpk"): the same
+# frontend under a title ID of its own, which starts the game at once (oot3d_edition.h). Its
+# LiveArea comes from OOT3D_SCE_SYS_DIR (icon0.png and livearea/contents/), Azahar's by default.
+# The single screen mod is added to the vpk after the build, as app0:mods/ (the project's
+# scripts/build_vpk.sh), so that the build itself needs nothing beyond this tree.
+set(OOT3D_TITLEID "AZOT00001" CACHE STRING "The Ocarina of Time 3D edition's title ID")
+set(OOT3D_APP_NAME "Ocarina of Time 3D" CACHE STRING "The Ocarina of Time 3D edition's name")
+set(OOT3D_SCE_SYS_DIR "${CMAKE_CURRENT_SOURCE_DIR}/sce_sys" CACHE PATH
+    "icon0.png and livearea/contents/ for the Ocarina of Time 3D edition")
+add_executable(citra_vita_oot3d EXCLUDE_FROM_ALL ${CITRA_VITA_SOURCES} oot3d_edition.cpp
+                                                 oot3d_edition.h)
+citra_vita_executable(citra_vita_oot3d ${OOT3D_TITLEID})
+target_compile_definitions(citra_vita_oot3d PRIVATE AZAHAR_OOT3D_EDITION)
+vita_create_self(citra_vita_oot3d.self citra_vita_oot3d UNSAFE NOASLR)
+# vita_create_vpk is a macro that appends its files and its param.sfo fields (TITLE_ID too) to
+# these directory variables: without starting over, this vpk would get citra_vita.vpk's as well.
+# Back to the flags as they were before citra_vita.vpk's (ATTRIBUTE2=12 included).
+set(VITA_PACK_VPK_FLAGS "${VITA_PACK_VPK_FLAGS_BASE}")
+set(VITA_MKSFOEX_FLAGS "${VITA_MKSFOEX_FLAGS_BASE}")
+vita_create_vpk(citra_vita_oot3d.vpk ${OOT3D_TITLEID} citra_vita_oot3d.self
+    VERSION ${VITA_VERSION}
+    NAME ${OOT3D_APP_NAME}
+    FILE ${AZAHAR_NATIVE_MODULE} azaharnative.skprx
+        ${CMAKE_CURRENT_BINARY_DIR}/azahar_bubble.self bubble/eboot.bin
+        ${OOT3D_SCE_SYS_DIR}/icon0.png sce_sys/icon0.png
+        ${OOT3D_SCE_SYS_DIR}/livearea/contents/bg.png sce_sys/livearea/contents/bg.png
+        ${OOT3D_SCE_SYS_DIR}/livearea/contents/startup.png sce_sys/livearea/contents/startup.png
+        ${OOT3D_SCE_SYS_DIR}/livearea/contents/template.xml sce_sys/livearea/contents/template.xml
+)
+add_dependencies(citra_vita_oot3d.vpk-vpk azaharnative.skprx-self azahar_bubble.self-self)
+foreach(oot3d_target citra_vita_oot3d-velf citra_vita_oot3d.self-self citra_vita_oot3d.vpk-vpk)
+    if (TARGET ${oot3d_target})
+        set_target_properties(${oot3d_target} PROPERTIES EXCLUDE_FROM_ALL TRUE)
+    endif()
+endforeach()
+
 # The replay player (diagnostics builds, on request: "ninja citra_vita_player.vpk-vpk"): a
 # vprof capture's frame on sgxd with no title, as Razor replays a capture without the game
 # (citra_vita_main.cpp's RunReplay). The capture and its requests are added to the vpk after
@@ -255,6 +293,8 @@ if (ENABLE_VITA_DIAGNOSTICS)
     citra_vita_executable(citra_vita_player ${PLAYER_TITLEID})
     target_compile_definitions(citra_vita_player PRIVATE AZAHAR_REPLAY_PLAYER)
     vita_create_self(citra_vita_player.self citra_vita_player UNSAFE NOASLR)
+    set(VITA_PACK_VPK_FLAGS "${VITA_PACK_VPK_FLAGS_BASE}")
+    set(VITA_MKSFOEX_FLAGS "${VITA_MKSFOEX_FLAGS_BASE}")
     vita_create_vpk(citra_vita_player.vpk ${PLAYER_TITLEID} citra_vita_player.self
         VERSION ${VITA_VERSION}
         NAME "Azahar Replay"

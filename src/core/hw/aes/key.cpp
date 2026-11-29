@@ -151,9 +151,7 @@ struct KeyDesc {
     bool same_as_before;
 };
 
-void LoadPresetKeys() {
-    auto s = GetKeysStream();
-
+void LoadPresetKeys(std::istream& s) {
     std::string mode = "";
 
     while (!s.eof()) {
@@ -292,6 +290,21 @@ void LoadPresetKeys() {
 
 } // namespace
 
+/// The keys file bundled with the emulator (the built-in keyblob); empty without one.
+static std::string BuiltInKeysText() {
+#ifdef ENABLE_BUILTIN_KEYBLOB
+    // The key data is encrypted in the source to prevent easy access to it for unintended
+    // purposes.
+    std::vector<u8> kiv(16);
+    std::string s(default_keys_enc_size, ' ');
+    CryptoPP::CBC_Mode<CryptoPP::AES>::Decryption(kiv.data(), kiv.size(), kiv.data())
+        .ProcessData(reinterpret_cast<u8*>(s.data()), default_keys_enc, s.size());
+    return s;
+#else
+    return {};
+#endif // ENABLE_BUILTIN_KEYBLOB
+}
+
 std::istringstream GetKeysStream() {
     const std::string filepath = FileUtil::GetUserPath(FileUtil::UserPath::SysDataDir) + KEYS_FILE;
     FileUtil::CreateFullPath(filepath); // Create path if not already created
@@ -302,17 +315,7 @@ std::istringstream GetKeysStream() {
     if (file.is_open()) {
         return std::istringstream(std::string(std::istreambuf_iterator<char>(file), {}));
     } else {
-#ifdef ENABLE_BUILTIN_KEYBLOB
-        // The key data is encrypted in the source to prevent easy access to it for unintended
-        // purposes.
-        std::vector<u8> kiv(16);
-        std::string s(default_keys_enc_size, ' ');
-        CryptoPP::CBC_Mode<CryptoPP::AES>::Decryption(kiv.data(), kiv.size(), kiv.data())
-            .ProcessData(reinterpret_cast<u8*>(s.data()), default_keys_enc, s.size());
-        return std::istringstream(s);
-#else
-        return std::istringstream("");
-#endif // ENABLE_BUILTIN_KEYBLOB
+        return std::istringstream(BuiltInKeysText());
     }
 }
 
@@ -322,12 +325,33 @@ void InitKeys(bool force) {
         return;
     }
     initialized = true;
-    LoadPresetKeys();
+    {
+        auto s = GetKeysStream();
+        LoadPresetKeys(s);
+    }
     movable_key.SetKeyX(key_slots[0x35].x);
     movable_cmac.SetKeyX(key_slots[0x35].x);
 
     HW::RSA::InitSlots();
     HW::ECC::InitSlots();
+}
+
+void LoadUserKeys(const std::string& text) {
+    InitKeys();
+    // Older aes_keys.txt files (Citra's) have no sections: every line is an AES key.
+    const bool sectioned = text.starts_with(":") || text.find("\n:") != std::string::npos;
+    std::istringstream s(sectioned ? text : ":AES\n" + text);
+    LoadPresetKeys(s);
+}
+
+bool LoadBuiltInKeys() {
+    InitKeys();
+    std::istringstream s(BuiltInKeysText());
+    if (s.str().empty()) {
+        return false;
+    }
+    LoadPresetKeys(s);
+    return true;
 }
 
 void SetKeyX(std::size_t slot_id, const AESKey& key) {

@@ -197,6 +197,8 @@ std::string DescribeIndexHold(PAddr page_addr) {
 namespace {
 std::atomic<RenderThread*> live_render_thread{};
 std::atomic<u32> max_screen_skips{2};
+/// SetBottomScreenHidden's: no layout shows the bottom screen, so its draws are left out.
+std::atomic<bool> bottom_screen_hidden{false};
 } // namespace
 
 class RenderThread::ParsedOutput final : public VideoCore::RasterizerInterface {
@@ -3497,10 +3499,18 @@ void RenderThread::EndFrame() {
             late_skip = false;
         }
     }
+    // A bottom screen nobody sees (SetBottomScreenHidden): every frame is the late skip's that keeps
+    // the top screen, whatever the GPU's lag; the buffers the top screen samples stay (reader_kept).
+    // The top screen is never dropped for the GPU's lag then: a late GPU is waited for below.
+    const bool bottom_hidden = bottom_screen_hidden.load(std::memory_order_relaxed);
+    if (bottom_hidden) {
+        late_skip = true;
+        late_keep = 0;
+    }
     // Drawn whole while the GPU lags: the vblank waits for the frame LeadFramesBack before, so the GPU
     // has a frame's work queued at the wake.
     SgxdTrace("late", !late_skip ? (gpu_late ? 1u : 0u) : static_cast<u32>(late_keep == 1 ? 2 : 3));
-    if (gpu_late && !late_skip) {
+    if (gpu_late && (!late_skip || bottom_hidden)) {
 #ifdef VITA_DIAGNOSTICS
         const auto wait_start = Clock::now();
 #endif
@@ -4283,6 +4293,14 @@ void RenderThread::SetReadbackHolds(bool on) {
 
 void RenderThread::SetMaxScreenSkips(u32 frames) {
     max_screen_skips.store(frames, std::memory_order_relaxed);
+}
+
+void RenderThread::SetBottomScreenHidden(bool hidden) {
+    bottom_screen_hidden.store(hidden, std::memory_order_relaxed);
+}
+
+bool RenderThread::BottomScreenHidden() {
+    return bottom_screen_hidden.load(std::memory_order_relaxed);
 }
 
 u32 RenderThread::MaxScreenSkips() {

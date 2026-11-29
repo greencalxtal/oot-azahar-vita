@@ -43,8 +43,12 @@ else()
         boost_iostreams
         STATIC
         ${CMAKE_SOURCE_DIR}/externals/boost/libs/iostreams/src/file_descriptor.cpp
-        ${CMAKE_SOURCE_DIR}/externals/boost/libs/iostreams/src/mapped_file.cpp
     )
+    # mapped_file needs <sys/mman.h>, which older VitaSDK newlibs lack; nothing uses it.
+    if (NOT VITA)
+        target_sources(boost_iostreams PRIVATE
+            ${CMAKE_SOURCE_DIR}/externals/boost/libs/iostreams/src/mapped_file.cpp)
+    endif()
     target_link_libraries(boost_iostreams PUBLIC boost)
     # Add additional boost libs here; remember to ALIAS them in the root CMakeLists!
 endif()

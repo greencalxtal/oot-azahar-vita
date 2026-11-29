@@ -69,6 +69,11 @@ public:
     static void SetMaxScreenSkips(u32 frames);
     static void SetReadbackHolds(bool on);
     [[nodiscard]] static u32 MaxScreenSkips();
+    /// Whether the bottom screen's draws are left out of every frame, for a layout that does not
+    /// show it (the top screen alone): the late skip's mechanism, kept on. Read at each frame's
+    /// end; any thread.
+    static void SetBottomScreenHidden(bool hidden);
+    [[nodiscard]] static bool BottomScreenHidden();
     static constexpr u32 NoScreenSkipLimit = 0xFFFFFFFF;
 
     RenderThread(const RenderThread&) = delete;

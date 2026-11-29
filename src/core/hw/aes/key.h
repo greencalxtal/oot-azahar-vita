@@ -7,6 +7,7 @@
 #include <array>
 #include <cstddef>
 #include <istream>
+#include <string>
 #include <vector>
 #include "common/common_types.h"
 
@@ -83,6 +84,16 @@ using AESIV = std::array<u8, AES_BLOCK_SIZE>;
 std::istringstream GetKeysStream();
 
 void InitKeys(bool force = false);
+
+/// Adds the keys of an aes_keys.txt the player dumped from their own console (`text`, its
+/// contents) over the ones InitKeys loaded, which it calls first. A file with no `:AES` section
+/// (Citra's format) is read as one. Keys it does not name stay as they were.
+void LoadUserKeys(const std::string& text);
+
+/// Adds the emulator's built-in keys (the bundled keyblob) over the ones InitKeys loaded, which
+/// it calls first: they serve even when a sysdata/aes_keys.txt took their place. False when the
+/// build has no keyblob (ENABLE_BUILTIN_KEYBLOB off).
+bool LoadBuiltInKeys();
 
 void SetKeyX(std::size_t slot_id, const AESKey& key);
 void SetKeyY(std::size_t slot_id, const AESKey& key);
