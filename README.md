@@ -21,8 +21,9 @@ but the mod you add must match your region.
   notices and prepares the new one. The CIA itself is never modified.
 - **Single screen**: the first time, the layout is set to one screen and the right stick to the
   C-stick. The hidden bottom screen is not drawn, which saves GPU time.
-- **Optional single-screen mod**: [Ocarina ReFramed](https://github.com/OTPR26/OOT3DHud)
-  (GPL-3.0) moves the bottom screen's buttons, map and items to the top screen.
+- **Optional single-screen mod**: [OoT3D: Single Screen Experience](https://gamebanana.com/mods/695893)
+  (by rlgcarrot) moves the bottom screen's HUD, items, gear and map to the top screen, with no
+  touch screen needed, and adds an HD font.
 
 ## Installation
 
@@ -46,11 +47,12 @@ You can also [build it yourself](#building).
 2. Copy your `.cia` to **`ux0:data/oot-azahar-vita/`** (create the folder if it is not there
    yet; the app creates it on its first start). If there are several, the most recently
    modified one is used.
-3. Optional single-screen mod: from the
-   [Ocarina ReFramed releases](https://github.com/OTPR26/OOT3DHud/releases), download the
-   *Single-Screen Mods* zip. Find your region's folder inside it (`0004000000033600` for
-   Europe) and copy that folder to `ux0:data/oot-azahar-vita/load/mods/`, so that you end up
-   with `ux0:data/oot-azahar-vita/load/mods/0004000000033600/code.ips`.
+3. Optional single-screen mod: download
+   [OoT3D: Single Screen Experience](https://gamebanana.com/mods/695893) (*Manual Download*).
+   In the zip, open `SingleScreen_<version>/<REGION>/Emulator/load/mods/` and copy your title's
+   folder (`0004000000033600` for Europe) to `ux0:data/oot-azahar-vita/load/mods/`, so that you
+   end up with `ux0:data/oot-azahar-vita/load/mods/0004000000033600/exefs/code.ips`. The zip's
+   `load/textures/` is not needed: the Vita renderer does not use custom textures.
 4. If you use an overclocking plugin, set the CPU to 500 MHz (same as upstream Azahar).
 
 ### 4. Play
@@ -109,7 +111,7 @@ The result is `build/src/citra_vita/citra_vita_oot3d.vpk`. No game or `.cia` is 
 it: the app reads the CIA from the memory card when it runs.
 
 Optionally, the VPK can carry the mod. Add it to the VPK's zip under
-`mods/0004000000033600/` (`code.ips`, `exheader.bin`, `romfs/`), with a `mods/VERSION` file
+`mods/0004000000033600/` (`exefs/code.ips`, `exheader.bin`, `romfs/`), with a `mods/VERSION` file
 naming its version. On start, the app copies it into place, and copies it again whenever that
 version changes.
 
@@ -135,7 +137,7 @@ For everything else (native execution, sgxd, debugging), see the upstream port's
 ## Credits
 
 - The Azahar team and Grarak, for the PS Vita port.
-- OTPR26, for Ocarina ReFramed (not included).
+- rlgcarrot, for OoT3D: Single Screen Experience (not included).
 - vitaGL, Vita3K and VitaSDK.
 - @TheIronUniverse, for upstream Azahar's LiveArea.
 - The bubble and LiveArea images are Nintendo promotional art (*The Legend of Zelda* is a
