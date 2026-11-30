@@ -6671,7 +6671,45 @@ const std::array<s8, 16>& RasterizerSgxd::DefaultInputAttributes() {
     return default_input_attr;
 }
 
-RasterizerSgxd::DrawView RasterizerSgxd::DrawViewport() const {
+float RasterizerSgxd::WidescreenQuadWiden(bool is_indexed, const float* immediate, u32 count) {
+    using Topology = Pica::PipelineRegs::TriangleTopology;
+    const auto& rs = regs.rasterizer;
+    const Topology topology = regs.pipeline.triangle_topology;
+    const bool list = topology == Topology::List || topology == Topology::Shader;
+    if (pass_margin == 0 || regs.pipeline.use_gs != Pica::PipelineRegs::UseGS::No ||
+        count != (list ? 6u : 4u) ||
+        (!list && topology != Topology::Strip && topology != Topology::Fan)) {
+        return 1.0f;
+    }
+    // The viewport spans the target's rows, the screen's horizontal.
+    const float half_rows = f24::FromRaw(rs.viewport_size_y).ToFloat32();
+    const float corner = static_cast<float>(rs.viewport_corner.y);
+    const float rows = static_cast<float>(draw_rows);
+    if (half_rows <= 0.0f || corner > 0.0f || corner + 2.0f * half_rows < rows) {
+        return 1.0f;
+    }
+    std::array<Pica::OutputVertex, 6> vertices;
+    if (!QuadVertices(is_indexed, immediate, count, vertices)) {
+        return 1.0f;
+    }
+    float lo = std::numeric_limits<float>::max(), hi = std::numeric_limits<float>::lowest();
+    for (u32 j = 0; j < count; j++) {
+        const float w = vertices[j].pos.w.ToFloat32();
+        if (!(w > 0.0001f)) {
+            return 1.0f;
+        }
+        const float y = (vertices[j].pos.y.ToFloat32() / w + 1.0f) * half_rows + corner;
+        lo = std::min(lo, y);
+        hi = std::max(hi, y);
+    }
+    // From one edge to the other: stretched so that the edges land on the margins' outer edges.
+    if (lo > 0.25f || hi < rows - 0.25f) {
+        return 1.0f;
+    }
+    return (half_rows + static_cast<float>(pass_margin)) / half_rows;
+}
+
+RasterizerSgxd::DrawView RasterizerSgxd::DrawViewport(float x_widen) const {
     // The target is the buffer transposed: the vertex program writes NDC y as clip x and NDC x as clip
     // y. The PICA's window y runs up from the target's last memory row, so the corner is mirrored
     // and NDC y +1 is the target's first memory row: its scale is
@@ -6684,7 +6722,7 @@ RasterizerSgxd::DrawView RasterizerSgxd::DrawViewport() const {
     view.words[0] = (height + static_cast<float>(pass_margin) -
                      static_cast<float>(regs.rasterizer.viewport_corner.y) - half_h) *
                     vs;
-    view.words[1] = -half_h * vs;
+    view.words[1] = -half_h * vs * x_widen;
     view.words[2] = (static_cast<float>(regs.rasterizer.viewport_corner.x) + half_w) * vs;
     view.words[3] = half_w * vs;
     // The TA clips at a guard band 1.5 times the viewport's half extent either side, and its clipper
@@ -8515,7 +8553,7 @@ bool RasterizerSgxd::Draw(bool is_indexed, const float* immediate, u32 immediate
 
     // --- the vertex stage: the loaders' attributes into the vertex program, or with a
     // geometry shader, the triangles its passes stored ---
-    draw_view = DrawViewport();
+    draw_view = DrawViewport(WidescreenQuadWiden(is_indexed, immediate, count));
     const VertexStage stage = pipeline.use_gs == Pica::PipelineRegs::UseGS::Yes
                                   ? GeometryStage(is_indexed, describe)
                                   : VertexStageFor(is_indexed, immediate, count,

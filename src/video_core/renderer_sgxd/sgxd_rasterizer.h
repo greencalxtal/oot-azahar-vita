@@ -581,7 +581,13 @@ private:
         std::array<float, 4> words;
         std::array<float, 2> guard;
     };
-    DrawView DrawViewport() const;
+    /// `x_widen`: the screen's horizontal (the target's rows) scaled about the viewport's centre, for
+    /// a quad stretched across the widescreen margins (WidescreenQuadWiden).
+    DrawView DrawViewport(float x_widen = 1.0f) const;
+    /// Widescreen: a draw of one quad from one side of the screen to the other (a fade, a letterbox
+    /// bar, a full-screen picture) stretched across the margins too, which the 3D scene fills by
+    /// itself: the factor its viewport's horizontal scale takes, 1 for any other draw.
+    float WidescreenQuadWiden(bool is_indexed, const float* immediate, u32 count);
     /// The draw's target's rows, which DrawViewport's corner counts from.
     u32 draw_rows{};
     DrawView draw_view{};

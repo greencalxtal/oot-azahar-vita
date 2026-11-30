@@ -386,11 +386,12 @@ void ApplyFirstRunSettings(const std::string& game_path) {
     // The mod's free camera reads the C-stick.
     Config::SetTitleValue(key, Config::Option::RightStick,
                           static_cast<int>(Config::RightStickMode::CStick));
-    // The whole display: the widescreen hack shows more of the scene at the sides, with no
-    // glitches seen in this game. At 2x internal resolution (800x480, near the display's own) the
-    // picture is sharp, and the game held its frame rate in tests (indoors 60 fps with a 60 fps
-    // mod, Kokiri Forest 59-60, Hyrule Field 52-60).
-    Config::SetTitleValue(key, Config::Option::Widescreen, 1);
+    // The whole display: the picture stretched to its width (6% wider). The widescreen hack
+    // shows more of the 3D scene instead, but the game's 2D layers that are not one full-width
+    // quad (the pause menu) stop at the 3DS's width there. At 2x internal resolution (800x480,
+    // near the display's own) the picture is sharp, and the game held its frame rate in tests
+    // (indoors 60 fps with a 60 fps mod, Kokiri Forest 59-60, Hyrule Field 52-60).
+    Config::SetTitleValue(key, Config::Option::Widescreen, 2);
     Config::SetTitleValue(key, Config::Option::TopScale, 4);
     Config::Save();
     LOG_INFO(Frontend, "oot3d: first run settings for {}", key);

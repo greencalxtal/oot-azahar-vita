@@ -20,8 +20,8 @@ but the mod you add must match your region.
   minutes, with a progress bar). After that the game starts at once. Replace the CIA and the app
   notices and prepares the new one. The CIA itself is never modified.
 - **Single screen, full screen, sharp**: the first time, the layout is set to one screen, the
-  right stick to the C-stick, the picture to the whole display (widescreen hack, no black bars)
-  and the internal resolution to 2x (800x480), with a smooth filter. The hidden bottom screen is
+  right stick to the C-stick, the picture stretched to the whole display (no black bars) and
+  the internal resolution to 2x (800x480), with a smooth filter. The hidden bottom screen is
   not drawn, which saves GPU time. If an area runs slow, lower *Internal resolution* in Azahar's
   menu (PS button).
 - **Optional single-screen mod**: [OoT3D: Single Screen Experience](https://gamebanana.com/mods/695893)
@@ -132,6 +132,8 @@ version changes.
   `src/citra_vita/tools/oot3d_livearea.sh` from the images in `sce_sys_oot3d/src/`. To use
   others, replace them with yours under the same names and run it again.
 - `src/video_core/renderer_sgxd/render_thread.*`: the hidden bottom screen is not drawn.
+- `src/video_core/renderer_sgxd/sgxd_rasterizer.*`: with the widescreen hack, a quad from one
+  side of the screen to the other (a fade, a letterbox bar) is stretched across the margins too.
 - `vita_native/src/sgxd.c`: closing the app while it holds the GPU no longer hangs the console
   (the GPU is released as soon as the dying process's threads are suspended).
 - `src/vita_compat/` and other changes so that it builds with older and newer VitaSDKs.
