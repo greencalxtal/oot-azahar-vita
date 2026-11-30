@@ -8,8 +8,9 @@ from **your** `.cia`. There is no game list, no manual decryption and no `aes_ke
 single-screen layout is already set up.
 
 This repository contains **no game, no keys and no mod**: you need your own copy of OoT3D.
-Tested with the European Rev 1 release (`0004000000033600`). Other regions boot the same way,
-but the mod you add must match your region.
+The European (`0004000000033600`), American (`0004000000033500`) and Japanese
+(`0004000000033400`) releases all work, with or without the mod. Tested on the console with the
+European Rev 1 release.
 
 ## What it does
 
@@ -24,9 +25,11 @@ but the mod you add must match your region.
   the internal resolution to 2x (800x480), with a smooth filter. The hidden bottom screen is
   not drawn, which saves GPU time. If an area runs slow, lower *Internal resolution* in Azahar's
   menu (PS button).
-- **Optional single-screen mod**: [OoT3D: Single Screen Experience](https://gamebanana.com/mods/695893)
-  (by rlgcarrot) moves the bottom screen's HUD, items, gear and map to the top screen, with no
-  touch screen needed, and adds an HD font.
+- **Single-screen mod (recommended, added by you)**:
+  [OoT3D: Single Screen Experience](https://gamebanana.com/mods/695893) (by rlgcarrot) moves the
+  bottom screen's HUD, items, gear and map to the top screen, with no touch screen needed, adds
+  an HD font and can run the game at 60 fps. Its license does not allow us to ship it, so you
+  download it yourself: see [The single-screen mod](#the-single-screen-mod).
 
 ## Installation
 
@@ -50,12 +53,8 @@ You can also [build it yourself](#building).
 2. Copy your `.cia` to **`ux0:data/oot-azahar-vita/`** (create the folder if it is not there
    yet; the app creates it on its first start). If there are several, the most recently
    modified one is used.
-3. Optional single-screen mod: download
-   [OoT3D: Single Screen Experience](https://gamebanana.com/mods/695893) (*Manual Download*).
-   In the zip, open `SingleScreen_<version>/<REGION>/Emulator/load/mods/` and copy your title's
-   folder (`0004000000033600` for Europe) to `ux0:data/oot-azahar-vita/load/mods/`, so that you
-   end up with `ux0:data/oot-azahar-vita/load/mods/0004000000033600/exefs/code.ips`. The zip's
-   `load/textures/` is not needed: the Vita renderer does not use custom textures.
+3. Recommended: add the single-screen mod, as described in
+   [The single-screen mod](#the-single-screen-mod).
 4. If you use an overclocking plugin, set the CPU to 500 MHz (same as upstream Azahar).
 
 ### 4. Play
@@ -63,6 +62,56 @@ You can also [build it yourself](#building).
 Open the *Ocarina of Time 3D* bubble. The first time, "decrypting… MiB" shows for a few
 minutes, and then the game starts. The PS button opens Azahar's menu (layout, controls,
 save states and so on).
+
+## The single-screen mod
+
+Without a mod, the game plays on the top screen only, and whatever OoT3D shows on the bottom
+screen (items, map, gear) is hidden. [OoT3D: Single Screen Experience](https://gamebanana.com/mods/695893)
+(SSE, by rlgcarrot) fixes that: the HUD and menus move to the top screen and everything works
+with buttons.
+
+### Why it is not included
+
+SSE is licensed under
+[CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/): it may be downloaded and
+installed freely, but redistributing it (for example inside this VPK) or sharing a modified
+version needs its author's permission. So neither this repository nor the release VPK contains
+it, and you add it by hand. It takes a couple of minutes, and only once.
+
+### Steps
+
+1. Open the [mod's page](https://gamebanana.com/mods/695893) in a browser and download it
+   (*Manual Download*). Version 3.2.2 is the one tested here.
+2. Unzip it on your computer. It has one folder per region:
+
+   | Your game | Folder in the zip | Title ID folder |
+   |---|---|---|
+   | Europe | `SingleScreen_<version>/EUR/Emulator/load/mods/` | `0004000000033600` |
+   | America | `SingleScreen_<version>/USA/Emulator/load/mods/` | `0004000000033500` |
+   | Japan | `SingleScreen_<version>/JPN/Emulator/load/mods/` | `0004000000033400` |
+
+   The `.cia`'s region decides which one you need: the app ignores a mod for another region.
+   Use the `Emulator` folder, not `3DS Hardware`.
+3. Copy that title ID folder, as it is, to `ux0:data/oot-azahar-vita/load/mods/` on the Vita
+   (create `load/mods/` if it does not exist). For a European game, you end up with:
+
+   ```text
+   ux0:data/oot-azahar-vita/load/mods/0004000000033600/
+   ├── exefs/code.ips
+   ├── exheader.bin
+   └── romfs/
+   ```
+
+   Do not copy the zip's `load/textures/` folder: the Vita renderer does not use custom
+   textures, so it only takes up space.
+4. Start the game. With the mod working, the HUD looks like the N64 one, and START opens a
+   full-screen pause menu (items, gear and map; L/R switch tabs).
+5. Optional: in the pause menu, press B and choose *Mod Options* to configure the mod (move
+   with the left stick, L/R switch tabs). Its 60 fps option runs at a full 60 fps in most areas
+   at the default 2x resolution.
+
+To update the mod, replace the folder with the new version's. To play without it, delete the
+folder.
 
 ## Optional settings
 
@@ -94,6 +143,9 @@ Everything is in `ux0:data/oot-azahar-vita/`, apart from a regular Azahar's
 - **Decryption fails**: the CIA is incomplete or damaged. The emulator's keys work for normal
   CIAs. If yours needs others, put your `aes_keys.txt` in `ux0:data/oot-azahar-vita/`, and its keys are
   used instead of the built-in ones.
+- **The mod does not load** (the HUD looks like the 3DS one): check that the folder's title ID
+  matches your game's region, and that `exefs/code.ips` is directly inside it, not inside an
+  extra folder.
 - **Graphical glitches**: try `OOT_HIDEBOTTOM=0` in `env.txt`.
 - **Crashes**: open an issue with the log (`ux0:data/oot-azahar-vita/log/azahar_log.txt`) and
   the `ux0:data/oot-azahar-vita/crashes/crash-….zip` that the crash notice names.
@@ -114,10 +166,10 @@ ninja -C build src/citra_vita/citra_vita_oot3d.vpk-vpk
 The result is `build/src/citra_vita/citra_vita_oot3d.vpk`. No game or `.cia` is needed to build
 it: the app reads the CIA from the memory card when it runs.
 
-Optionally, the VPK can carry the mod. Add it to the VPK's zip under
-`mods/0004000000033600/` (`exefs/code.ips`, `exheader.bin`, `romfs/`), with a `mods/VERSION` file
+For your own use only, the VPK can carry the mod. Add it to the VPK's zip under
+`mods/<title ID>/` (`exefs/code.ips`, `exheader.bin`, `romfs/`), with a `mods/VERSION` file
 naming its version. On start, the app copies it into place, and copies it again whenever that
-version changes.
+version changes. Do not share a VPK built this way: SSE's license does not allow it.
 
 ## Changes from Grarak/azahar
 
@@ -145,7 +197,8 @@ For everything else (native execution, sgxd, debugging), see the upstream port's
 ## Credits
 
 - The Azahar team and Grarak, for the PS Vita port.
-- rlgcarrot, for OoT3D: Single Screen Experience (not included).
+- rlgcarrot, for [OoT3D: Single Screen Experience](https://gamebanana.com/mods/695893)
+  (CC BY-NC-ND 4.0, not included).
 - vitaGL, Vita3K and VitaSDK.
 - @TheIronUniverse, for upstream Azahar's LiveArea.
 - The bubble and LiveArea images are Nintendo promotional art (*The Legend of Zelda* is a
