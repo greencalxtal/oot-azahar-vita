@@ -249,12 +249,13 @@ add_dependencies(citra_vita.vpk-vpk azaharnative.skprx-self azahar_bubble.self-s
 
 # The Ocarina of Time 3D edition (on request: "ninja citra_vita_oot3d.vpk-vpk"): the same
 # frontend under a title ID of its own, which starts the game at once (oot3d_edition.h). Its
-# LiveArea comes from OOT3D_SCE_SYS_DIR (icon0.png and livearea/contents/), Azahar's by default.
+# LiveArea comes from OOT3D_SCE_SYS_DIR (icon0.png and livearea/contents/): by default
+# sce_sys_oot3d/, made by tools/oot3d_livearea.sh from the images in sce_sys_oot3d/src/.
 # The single screen mod is added to the vpk after the build, as app0:mods/ (the project's
 # scripts/build_vpk.sh), so that the build itself needs nothing beyond this tree.
 set(OOT3D_TITLEID "AZOT00001" CACHE STRING "The Ocarina of Time 3D edition's title ID")
 set(OOT3D_APP_NAME "Ocarina of Time 3D" CACHE STRING "The Ocarina of Time 3D edition's name")
-set(OOT3D_SCE_SYS_DIR "${CMAKE_CURRENT_SOURCE_DIR}/sce_sys" CACHE PATH
+set(OOT3D_SCE_SYS_DIR "${CMAKE_CURRENT_SOURCE_DIR}/sce_sys_oot3d" CACHE PATH
     "icon0.png and livearea/contents/ for the Ocarina of Time 3D edition")
 add_executable(citra_vita_oot3d EXCLUDE_FROM_ALL ${CITRA_VITA_SOURCES} oot3d_edition.cpp
                                                  oot3d_edition.h)
