@@ -23,9 +23,10 @@
  * again, and the old cache deleted. The CIA stays as it was. A decrypted .3ds/.cci/.cxi there
  * runs as it is.
  *
- * The vpk may carry a LayeredFS mod (app0:mods/<title ID>/, the single screen HUD), copied to
- * the emulator's load/mods/ when it differs from the copy there; a mod the player put there
- * themself is left alone. The game's own settings get the single screen layout and the right
+ * The single screen HUD mod (LayeredFS) comes from a zip the player dropped beside the CIA
+ * (the mod's download as it is: its <...>/load/mods/<title ID>/ is unpacked), or else from the
+ * vpk (app0:mods/<title ID>/), into the emulator's load/mods/ when it differs from the copy
+ * there; a mod folder the player put there themself is left alone. The game's own settings get the single screen layout and the right
  * stick as the C-stick the first time; the player's later changes stay.
  *
  * ux0:data/oot-azahar-vita/env.txt, KEY=VALUE per line, turns the edition's switches (EnvValue).
@@ -64,10 +65,12 @@ struct PreparedGame {
  */
 [[nodiscard]] PreparedGame PrepareGame(const ShowProgress& show);
 
-/// Copies the vpk's mod for `title_id` (app0:mods/<ID>/) into the emulator's load/mods/<ID>/,
-/// when the copy there is not the vpk's version and is the vpk's (or none). Turned off with
-/// OOT_MODS=0, which also takes the vpk's copy away.
-void InstallBundledMods(u64 title_id);
+/// Installs the mod for `title_id` in the emulator's load/mods/<ID>/: unpacked from the newest
+/// zip in the data folder that holds a <...>/load/mods/<ID>/ (showing its progress), or else
+/// copied from the vpk (app0:mods/<ID>/). Only replaces a copy the app made itself (or none),
+/// and only when it came from another zip or version; a mod from a zip that is gone is removed.
+/// Turned off with OOT_MODS=0, which also takes the app's copy away.
+void InstallMods(u64 title_id, const ShowProgress& show);
 
 /// The game's own settings, the first time it runs: the single screen layout, the right stick
 /// as the C-stick (the mod's free camera). Settings the player chose later stay as they are.

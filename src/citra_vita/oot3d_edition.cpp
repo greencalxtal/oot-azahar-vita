@@ -12,6 +12,7 @@
 #include <psp2/io/devctl.h>
 #include <psp2/kernel/processmgr.h>
 #include <sys/stat.h>
+#include <zlib.h>
 #include "citra_vita/config.h"
 #include "citra_vita/oot3d_edition.h"
 #include "common/file_util.h"
@@ -25,8 +26,11 @@ namespace VitaFrontend::Oot3d {
 namespace {
 
 constexpr u64 MiB = 1024 * 1024;
-/// The vpk's mod version (app0:mods/VERSION), kept beside the copy it made.
+/// What the app installed in a mod folder, kept beside its copy: the vpk's mod version
+/// (app0:mods/VERSION), or ZipStampPrefix and the zip it came from. A folder without one is the
+/// player's own.
 constexpr char BundledStampName[] = ".oot3d-edition";
+constexpr char ZipStampPrefix[] = "zip:";
 
 std::string Lower(std::string text) {
     std::transform(text.begin(), text.end(), text.begin(),
@@ -155,6 +159,250 @@ std::string CiaStamp(const std::string& name, const std::string& path,
     }
     return fmt::format("{}\n{}\n{}\n{}\n", name, FileUtil::GetSize(path), ModifiedTime(path),
                        hash);
+}
+
+// The mod as the player downloads it (OoT3D: Single Screen Experience's zip, one folder per
+// region), dropped beside the CIA: its <...>/load/mods/<title ID>/ is unpacked in place. A
+// zip reader just big enough for that (stored or deflated entries, no zip64, no encryption).
+
+u32 ReadLe32(const u8* p) {
+    return p[0] | (p[1] << 8) | (p[2] << 16) | (static_cast<u32>(p[3]) << 24);
+}
+u16 ReadLe16(const u8* p) {
+    return static_cast<u16>(p[0] | (p[1] << 8));
+}
+
+struct ZipEntry {
+    /// Where it goes, below load/mods/<title ID>/.
+    std::string path;
+    u16 method = 0;
+    u32 crc = 0;
+    u32 packed_size = 0;
+    u32 size = 0;
+    u32 local_offset = 0;
+};
+
+/// The entries of `zip_path` under some <...>/load/mods/<ID>/ (`id` in lower case), or nothing
+/// when the zip is unreadable or has no such entry.
+std::vector<ZipEntry> ModEntriesIn(const std::string& zip_path, const std::string& id) {
+    std::vector<ZipEntry> entries;
+    FileUtil::IOFile file(zip_path, "rb");
+    const u64 file_size = file.IsOpen() ? file.GetSize() : 0;
+    if (file_size < 22) {
+        return entries;
+    }
+    // The end of central directory record: within the last 64 KiB + 22 bytes (its comment).
+    const u64 tail_size = std::min<u64>(file_size, 0xFFFF + 22);
+    std::vector<u8> tail(tail_size);
+    if (!file.Seek(static_cast<s64>(file_size - tail_size), SEEK_SET) ||
+        file.ReadBytes(tail.data(), tail.size()) != tail.size()) {
+        return entries;
+    }
+    std::optional<std::size_t> end_record;
+    for (std::size_t at = tail_size - 22 + 1; at-- > 0;) {
+        if (ReadLe32(&tail[at]) == 0x06054b50) {
+            end_record = at;
+            break;
+        }
+    }
+    if (!end_record) {
+        return entries;
+    }
+    const u8* end = &tail[*end_record];
+    const u32 directory_size = ReadLe32(end + 12);
+    const u32 directory_offset = ReadLe32(end + 16);
+    if (directory_offset == 0xFFFFFFFF ||
+        static_cast<u64>(directory_offset) + directory_size > file_size) {
+        return entries;
+    }
+    std::vector<u8> directory(directory_size);
+    if (!file.Seek(directory_offset, SEEK_SET) ||
+        file.ReadBytes(directory.data(), directory.size()) != directory.size()) {
+        return entries;
+    }
+    const std::string marker = "load/mods/" + id + "/";
+    for (std::size_t at = 0; at + 46 <= directory.size();) {
+        const u8* header = &directory[at];
+        if (ReadLe32(header) != 0x02014b50) {
+            break;
+        }
+        const u16 name_size = ReadLe16(header + 28);
+        const std::size_t next =
+            at + 46 + name_size + ReadLe16(header + 30) + ReadLe16(header + 32);
+        if (next > directory.size()) {
+            break;
+        }
+        std::string name(reinterpret_cast<const char*>(header + 46), name_size);
+        std::replace(name.begin(), name.end(), '\\', '/');
+        const std::size_t found = Lower(name).find(marker);
+        const bool encrypted = (ReadLe16(header + 8) & 1) != 0;
+        if (found != std::string::npos && !encrypted && name.back() != '/' &&
+            name.find("__MACOSX") == std::string::npos) {
+            ZipEntry entry;
+            entry.path = name.substr(found + marker.size());
+            entry.method = ReadLe16(header + 10);
+            entry.crc = ReadLe32(header + 16);
+            entry.packed_size = ReadLe32(header + 20);
+            entry.size = ReadLe32(header + 24);
+            entry.local_offset = ReadLe32(header + 42);
+            const bool safe = entry.path.find("..") == std::string::npos;
+            if (safe && !entry.path.empty()) {
+                entries.push_back(std::move(entry));
+            }
+        }
+        at = next;
+    }
+    return entries;
+}
+
+/// Writes `entry` of the open zip to `to`, checking its CRC. Adds what it read to `done`.
+bool UnpackEntry(FileUtil::IOFile& zip, const ZipEntry& entry, const std::string& to,
+                 u64& done, const std::function<void(u64)>& progress) {
+    if (entry.method != 0 && entry.method != 8) {
+        LOG_ERROR(Frontend, "oot3d: {} is packed with method {} (only stored and deflate)",
+                  entry.path, entry.method);
+        return false;
+    }
+    u8 local[30];
+    if (!zip.Seek(entry.local_offset, SEEK_SET) || zip.ReadBytes(local, 30) != 30 ||
+        ReadLe32(local) != 0x04034b50) {
+        return false;
+    }
+    if (!zip.Seek(static_cast<s64>(entry.local_offset) + 30 + ReadLe16(local + 26) +
+                      ReadLe16(local + 28),
+                  SEEK_SET)) {
+        return false;
+    }
+    if (!FileUtil::CreateFullPath(to)) {
+        return false;
+    }
+    FileUtil::IOFile out(to, "wb");
+    if (!out.IsOpen()) {
+        return false;
+    }
+    z_stream z{};
+    if (entry.method == 8 && inflateInit2(&z, -MAX_WBITS) != Z_OK) {
+        return false;
+    }
+    std::vector<u8> in(64 * 1024);
+    std::vector<u8> buffer(256 * 1024);
+    uLong crc = crc32(0, Z_NULL, 0);
+    u64 written = 0;
+    u32 left = entry.packed_size;
+    bool ok = true;
+    bool finished = false;
+    while (ok && !finished) {
+        const u32 chunk = std::min<u32>(left, static_cast<u32>(in.size()));
+        if (chunk > 0 && zip.ReadBytes(in.data(), chunk) != chunk) {
+            ok = false;
+            break;
+        }
+        left -= chunk;
+        done += chunk;
+        progress(done);
+        if (entry.method == 0) {
+            ok = out.WriteBytes(in.data(), chunk) == chunk;
+            crc = crc32(crc, in.data(), chunk);
+            written += chunk;
+            finished = left == 0;
+            continue;
+        }
+        z.next_in = in.data();
+        z.avail_in = chunk;
+        do {
+            z.next_out = buffer.data();
+            z.avail_out = static_cast<uInt>(buffer.size());
+            const int result = inflate(&z, Z_NO_FLUSH);
+            if (result != Z_OK && result != Z_STREAM_END &&
+                !(result == Z_BUF_ERROR && z.avail_in == 0)) {
+                ok = false;
+                break;
+            }
+            const std::size_t produced = buffer.size() - z.avail_out;
+            ok = out.WriteBytes(buffer.data(), produced) == produced;
+            crc = crc32(crc, buffer.data(), static_cast<uInt>(produced));
+            written += produced;
+            finished = result == Z_STREAM_END;
+        } while (ok && !finished && z.avail_out == 0);
+        if (ok && !finished && left == 0 && z.avail_in == 0) {
+            ok = false; // The data ended before the stream did.
+        }
+    }
+    if (entry.method == 8) {
+        inflateEnd(&z);
+    }
+    ok = ok && out.Close() && written == entry.size && crc == entry.crc;
+    if (!ok) {
+        LOG_ERROR(Frontend, "oot3d: {} could not be unpacked to {}", entry.path, to);
+    }
+    return ok;
+}
+
+struct ModZip {
+    std::string path;
+    std::string stamp;
+    std::vector<ZipEntry> entries;
+};
+
+/// Of the zips in the data folder, the newest that holds a mod for `id`.
+std::optional<ModZip> FindModZip(const std::string& id) {
+    std::optional<ModZip> best;
+    long long best_time = 0;
+    for (const std::string& name : FilesIn(DataDirectory)) {
+        if (Extension(name) != ".zip") {
+            continue;
+        }
+        const std::string path = DataDirectory + name;
+        const long long time = ModifiedTime(path);
+        if (best && time <= best_time) {
+            continue;
+        }
+        std::vector<ZipEntry> entries = ModEntriesIn(path, Lower(id));
+        if (entries.empty()) {
+            LOG_INFO(Frontend, "oot3d: {} holds no mod for {}", name, id);
+            continue;
+        }
+        best = ModZip{path,
+                      fmt::format("{}{}\n{}\n{}\n", ZipStampPrefix, name,
+                                  FileUtil::GetSize(path), time),
+                      std::move(entries)};
+        best_time = time;
+    }
+    return best;
+}
+
+/// Unpacks the mod of `zip` into `target` (emptied first). The stamp is written first as
+/// "incomplete" so that an interrupted unpack is ours and done again on the next start.
+bool UnpackModZip(const ModZip& zip, const std::string& target, const ShowProgress& show) {
+    FileUtil::DeleteDirRecursively(target);
+    FileUtil::CreateFullPath(target);
+    const std::string stamp_path = target + BundledStampName;
+    FileUtil::WriteStringToFile(true, stamp_path, std::string{ZipStampPrefix} + "incomplete");
+    FileUtil::IOFile file(zip.path, "rb");
+    if (!file.IsOpen()) {
+        return false;
+    }
+    u64 total = 0;
+    for (const ZipEntry& entry : zip.entries) {
+        total += entry.packed_size;
+    }
+    u64 done = 0;
+    u64 shown = 0;
+    const auto progress = [&](u64 now) {
+        if (now - shown >= MiB || now == total) {
+            shown = now;
+            show(fmt::format("Installing the mod...\n{} / {} MiB", now / MiB,
+                             (total + MiB - 1) / MiB),
+                 total > 0 ? static_cast<float>(now) / static_cast<float>(total) : -1.0f);
+        }
+    };
+    progress(0);
+    for (const ZipEntry& entry : zip.entries) {
+        if (!UnpackEntry(file, entry, target + entry.path, done, progress)) {
+            return false;
+        }
+    }
+    return FileUtil::WriteStringToFile(true, stamp_path, zip.stamp);
 }
 
 /// The cache's files for `title_id` (any version, form or stamp, half-written ones too).
@@ -331,7 +579,7 @@ PreparedGame PrepareGame(const ShowProgress& show) {
     return game;
 }
 
-void InstallBundledMods(u64 title_id) {
+void InstallMods(u64 title_id, const ShowProgress& show) {
     const std::string id = TitleIdText(title_id);
     const std::string bundled = fmt::format("{}{}/", BundledModsDirectory, id);
     const std::string target =
@@ -343,16 +591,37 @@ void InstallBundledMods(u64 title_id) {
     if (EnvValue("OOT_MODS", 1) == 0) {
         if (ours) {
             FileUtil::DeleteDirRecursively(target);
-            LOG_INFO(Frontend, "oot3d: OOT_MODS=0, the vpk's mod taken out of {}", target);
+            LOG_INFO(Frontend, "oot3d: OOT_MODS=0, the app's mod taken out of {}", target);
         }
-        return;
-    }
-    if (!FileUtil::IsDirectory(bundled)) {
-        LOG_INFO(Frontend, "oot3d: the vpk carries no mod for {}", id);
         return;
     }
     if (FileUtil::IsDirectory(target) && !ours) {
         LOG_INFO(Frontend, "oot3d: {} holds the player's own mod; left as it is", target);
+        return;
+    }
+
+    // A mod zip beside the CIA comes first: the player put it there.
+    if (const std::optional<ModZip> zip = FindModZip(id)) {
+        if (ours && installed == zip->stamp) {
+            return;
+        }
+        if (!UnpackModZip(*zip, target, show)) {
+            LOG_ERROR(Frontend, "oot3d: the mod in {} could not be installed", zip->path);
+            FileUtil::DeleteDirRecursively(target);
+            return;
+        }
+        LOG_INFO(Frontend, "oot3d: mod from {} installed in {} ({} files)", zip->path, target,
+                 zip->entries.size());
+        return;
+    }
+    if (ours && installed.starts_with(ZipStampPrefix)) {
+        // Its zip was taken away: so is the mod.
+        FileUtil::DeleteDirRecursively(target);
+        LOG_INFO(Frontend, "oot3d: the mod's zip is gone; {} removed", target);
+    }
+
+    if (!FileUtil::IsDirectory(bundled)) {
+        LOG_INFO(Frontend, "oot3d: no mod zip, and the vpk carries no mod for {}", id);
         return;
     }
     std::string version;

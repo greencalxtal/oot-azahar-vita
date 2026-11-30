@@ -53,8 +53,8 @@ You can also [build it yourself](#building).
 2. Copy your `.cia` to **`ux0:data/oot-azahar-vita/`** (create the folder if it is not there
    yet; the app creates it on its first start). If there are several, the most recently
    modified one is used.
-3. Recommended: add the single-screen mod, as described in
-   [The single-screen mod](#the-single-screen-mod).
+3. Recommended: download the single-screen mod's zip and copy it, still zipped, next to the
+   `.cia` (see [The single-screen mod](#the-single-screen-mod)).
 4. If you use an overclocking plugin, set the CPU to 500 MHz (same as upstream Azahar).
 
 ### 4. Play
@@ -76,42 +76,38 @@ SSE is licensed under
 [CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/): it may be downloaded and
 installed freely, but redistributing it (for example inside this VPK) or sharing a modified
 version needs its author's permission. So neither this repository nor the release VPK contains
-it, and you add it by hand. It takes a couple of minutes, and only once.
+it: you download it yourself and drop the zip next to your `.cia`, and the app does the rest.
 
 ### Steps
 
 1. Open the [mod's page](https://gamebanana.com/mods/695893) in a browser and download it
-   (*Manual Download*). Version 3.2.2 is the one tested here.
-2. Unzip it on your computer. It has one folder per region:
-
-   | Your game | Folder in the zip | Title ID folder |
-   |---|---|---|
-   | Europe | `SingleScreen_<version>/EUR/Emulator/load/mods/` | `0004000000033600` |
-   | America | `SingleScreen_<version>/USA/Emulator/load/mods/` | `0004000000033500` |
-   | Japan | `SingleScreen_<version>/JPN/Emulator/load/mods/` | `0004000000033400` |
-
-   The `.cia`'s region decides which one you need: the app ignores a mod for another region.
-   Use the `Emulator` folder, not `3DS Hardware`.
-3. Copy that title ID folder, as it is, to `ux0:data/oot-azahar-vita/load/mods/` on the Vita
-   (create `load/mods/` if it does not exist). For a European game, you end up with:
+   (*Manual Download*). You get a zip such as `singlescreen_322.zip`. Version 3.2.2 is the one
+   tested here.
+2. Copy the zip, **as it is (do not unzip it)**, to `ux0:data/oot-azahar-vita/`, next to your
+   `.cia`:
 
    ```text
-   ux0:data/oot-azahar-vita/load/mods/0004000000033600/
-   ├── exefs/code.ips
-   ├── exheader.bin
-   └── romfs/
+   ux0:data/oot-azahar-vita/
+   ├── <your game>.cia
+   └── singlescreen_322.zip
    ```
 
-   Do not copy the zip's `load/textures/` folder: the Vita renderer does not use custom
-   textures, so it only takes up space.
-4. Start the game. With the mod working, the HUD looks like the N64 one, and START opens a
+3. Start the game. The first time, "Installing the mod..." shows for a few seconds: the app
+   takes the folder for your game's region (Europe, America or Japan) out of the zip and leaves
+   the rest. With the mod working, the HUD looks like the N64 one, and START opens a
    full-screen pause menu (items, gear and map; L/R switch tabs).
-5. Optional: in the pause menu, press B and choose *Mod Options* to configure the mod (move
+4. Optional: in the pause menu, press B and choose *Mod Options* to configure the mod (move
    with the left stick, L/R switch tabs). Its 60 fps option runs at a full 60 fps in most areas
    at the default 2x resolution.
 
-To update the mod, replace the folder with the new version's. To play without it, delete the
-folder.
+- **Update the mod**: put the new version's zip there (and delete the old one). The newest zip
+  is used, and the app installs it again on the next start.
+- **Play without the mod**: delete the zip, or set `OOT_MODS=0` in `env.txt`.
+- **Install it by hand instead**: unzip it, and copy
+  `SingleScreen_<version>/<EUR, USA or JPN>/Emulator/load/mods/<title ID>/` to
+  `ux0:data/oot-azahar-vita/load/mods/`, so that you end up with
+  `ux0:data/oot-azahar-vita/load/mods/0004000000033600/exefs/code.ips` (for Europe). A folder
+  you copied yourself is never touched, and takes the place of the zip.
 
 ## Optional settings
 
@@ -121,7 +117,7 @@ the defaults apply:
 | Key | Default | What it does |
 |---|---|---|
 | `OOT_HIDEBOTTOM` | `1` | `0` draws the hidden bottom screen again, in case a graphical effect is missing. |
-| `OOT_MODS` | `1` | `0` removes the mod the VPK installed, to play without it. A mod you added yourself is left alone. |
+| `OOT_MODS` | `1` | `0` removes the mod the app installed (from the zip or the VPK), to play without it. A mod folder you copied yourself is left alone. |
 | `OOT_DEFAULTS` | `1` | `0` skips the first-run single-screen settings. |
 | `OOT_COMPRESS` | `0` | `1` keeps the cache compressed: less space, slower reads. |
 | `OOT_AUTOQUIT` | `0` | Testing: `N` quits the game after N seconds, as the menu's *Quit game* does. |
@@ -131,7 +127,7 @@ the defaults apply:
 Everything is in `ux0:data/oot-azahar-vita/`, apart from a regular Azahar's
 `ux0:data/azahar/`:
 
-- your `.cia`, `env.txt` and an optional `aes_keys.txt`;
+- your `.cia`, the mod's zip, `env.txt` and an optional `aes_keys.txt`;
 - `decrypted/`: the decrypted copy of the game (it can be deleted, and is made again);
 - the emulator's own folders: saves (`sdmc/`), `settings.txt`, shader cache (`shaders/`), mods
   (`load/mods/`), the log (`log/azahar_log.txt`) and crash reports (`crashes/`).
@@ -143,9 +139,10 @@ Everything is in `ux0:data/oot-azahar-vita/`, apart from a regular Azahar's
 - **Decryption fails**: the CIA is incomplete or damaged. The emulator's keys work for normal
   CIAs. If yours needs others, put your `aes_keys.txt` in `ux0:data/oot-azahar-vita/`, and its keys are
   used instead of the built-in ones.
-- **The mod does not load** (the HUD looks like the 3DS one): check that the folder's title ID
-  matches your game's region, and that `exefs/code.ips` is directly inside it, not inside an
-  extra folder.
+- **The mod does not load** (the HUD looks like the 3DS one): check that the zip is the mod's
+  own download, still zipped, directly in `ux0:data/oot-azahar-vita/` (not `.zip.zip`). If you
+  copied a mod folder by hand, the app uses that one instead: check that its name is your
+  game's title ID and that `exefs/code.ips` is directly inside it, or delete it to use the zip.
 - **Graphical glitches**: try `OOT_HIDEBOTTOM=0` in `env.txt`.
 - **Crashes**: open an issue with the log (`ux0:data/oot-azahar-vita/log/azahar_log.txt`) and
   the `ux0:data/oot-azahar-vita/crashes/crash-….zip` that the crash notice names.
