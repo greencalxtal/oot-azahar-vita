@@ -19,8 +19,11 @@ but the mod you add must match your region.
   time, the app decrypts it with the emulator's built-in keys and caches the result (a few
   minutes, with a progress bar). After that the game starts at once. Replace the CIA and the app
   notices and prepares the new one. The CIA itself is never modified.
-- **Single screen**: the first time, the layout is set to one screen and the right stick to the
-  C-stick. The hidden bottom screen is not drawn, which saves GPU time.
+- **Single screen, full screen, sharp**: the first time, the layout is set to one screen, the
+  right stick to the C-stick, the picture to the whole display (widescreen hack, no black bars)
+  and the internal resolution to 2x (800x480), with a smooth filter. The hidden bottom screen is
+  not drawn, which saves GPU time. If an area runs slow, lower *Internal resolution* in Azahar's
+  menu (PS button).
 - **Optional single-screen mod**: [OoT3D: Single Screen Experience](https://gamebanana.com/mods/695893)
   (by rlgcarrot) moves the bottom screen's HUD, items, gear and map to the top screen, with no
   touch screen needed, and adds an HD font.
