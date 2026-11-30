@@ -72,6 +72,7 @@ the defaults apply:
 | `OOT_MODS` | `1` | `0` removes the mod the VPK installed, to play without it. A mod you added yourself is left alone. |
 | `OOT_DEFAULTS` | `1` | `0` skips the first-run single-screen settings. |
 | `OOT_COMPRESS` | `0` | `1` keeps the cache compressed: less space, slower reads. |
+| `OOT_AUTOQUIT` | `0` | Testing: `N` quits the game after N seconds, as the menu's *Quit game* does. |
 
 ## Paths on the Vita
 
@@ -128,6 +129,8 @@ version changes.
   `src/citra_vita/tools/oot3d_livearea.sh` from the images in `sce_sys_oot3d/src/`. To use
   others, replace them with yours under the same names and run it again.
 - `src/video_core/renderer_sgxd/render_thread.*`: the hidden bottom screen is not drawn.
+- `vita_native/src/sgxd.c`: closing the app while it holds the GPU no longer hangs the console
+  (the GPU is released as soon as the dying process's threads are suspended).
 - `src/vita_compat/` and other changes so that it builds with older and newer VitaSDKs.
 
 For everything else (native execution, sgxd, debugging), see the upstream port's documentation:
