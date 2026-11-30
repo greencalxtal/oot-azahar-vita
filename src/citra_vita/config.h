@@ -43,6 +43,9 @@ enum class Option : u32 {
     TopScale,
     /// 2x MSAA on the top screen (RasterizerSgxd::SetTopMsaa): 0 off, 1 on.
     Msaa,
+    /// How a screen at native resolution is scaled to the display (SgxdPresent::SetSmoothScreens):
+    /// 0 point sampled, every 3DS pixel a sharp block; 1 bilinear, smooth.
+    ScreenFilter,
     /// The stats overlay over a running title (StatsHud): 1, or 0 for none (the volume still
     /// shows after a volume key). All games' alone; the overlay reads it as it draws.
     StatsOverlay,

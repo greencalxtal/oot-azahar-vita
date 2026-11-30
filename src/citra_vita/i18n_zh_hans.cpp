@@ -415,6 +415,13 @@ constexpr std::array table{std::to_array<Translation>({
      "要覆盖槽位 {} 吗？{} 保存的即时存档将被替换。"},
     {"Save states", "即时存档"},
     {"Saving slot {}...", "正在保存到槽位 {}…"},
+    {"Screen filter", "画面滤镜"},
+    {"How the top screen is enlarged to the display at native resolution. Sharp: every 3DS pixel "
+     "a crisp block. Smooth: blends neighbouring pixels, softer and less blocky. It costs nothing.",
+     "原生分辨率下上屏放大到显示屏的方式。锐利：每个 3DS 像素都是清晰的方块。平滑：混合相邻像素，"
+     "更柔和、颗粒感更少。不消耗性能。"},
+    {"Sharp", "锐利"},
+    {"Smooth", "平滑"},
     {"Screen layout", "屏幕布局"},
     {"Sends one screen to a PC over the USB cable, as a 400x240 webcam named Azahar. The Vita "
      "keeps its own layout: to see only the other screen, use Single screen (with Swap screens if "

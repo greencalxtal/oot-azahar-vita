@@ -90,6 +90,10 @@ using ScreenQuad = ScreenLayouts::Quad;
 /// first; nullptr for memory the CPU reaches uncached. Returns false, drawing nothing, for a
 /// format, stride or third screen it does not take. Below an opacity of 1 it is blended over
 /// what the frame drew before it, its alpha that opacity.
+/// A native resolution screen enlarged with bilinear filtering (on) or point sampled (off, the
+/// default): Config's screen_filter.
+void SetSmoothScreens(bool on);
+
 bool DrawGuestScreen(u32 va, const u8* cpu, u32 stride, u32 columns, u32 pica_format,
                      const ScreenQuad& quad, float opacity = 1.0f);
 /// A screen's picture (SgxdRenderer::RasterizerSgxd::ScreenPictureOf): a LINEAR picture of

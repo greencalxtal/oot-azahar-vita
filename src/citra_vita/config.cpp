@@ -17,6 +17,7 @@
 #include "citra_vita/config.h"
 #include "citra_vita/emu_window_vita.h"
 #include "citra_vita/i18n.h"
+#include "citra_vita/sgxd_present.h"
 #include "citra_vita/input_factory_vita.h"
 #include "citra_vita/stats_hud.h"
 #include "citra_vita/uvc_stream.h"
@@ -55,6 +56,14 @@ struct Definition {
 const std::vector<const char*> Toggle{"off", "on"};
 /// Widescreen's: "on" the hack, as when it was a toggle.
 const std::vector<const char*> WidescreenWords{"off", "on", "stretch"};
+const std::vector<const char*> ScreenFilters{"sharp", "smooth"};
+/// The Ocarina of Time 3D edition starts with the smooth filter, its bubble meant to look its best
+/// with nothing to set.
+#ifdef AZAHAR_OOT3D_EDITION
+constexpr int DefaultScreenFilter = 1;
+#else
+constexpr int DefaultScreenFilter = 0;
+#endif
 const std::vector<const char*> Layouts{"default", "single", "large",  "side",
                                       "hybrid",  "overlay", "largeoverlay"};
 /// The file's word for a custom screen layout: this, then its name.
@@ -88,6 +97,7 @@ const std::array<Definition, Count> definitions{{
     {"widescreen", true, true, 0, 2, 0, WidescreenWords},
     {"top_scale", true, true, 0, 4, 0, Scales},
     {"msaa", true, true, 0, 1, 0, Toggle},
+    {"screen_filter", true, true, 0, 1, DefaultScreenFilter, ScreenFilters},
     {"stats_overlay", false, true, 0, 1, 1, Toggle},
     {"vsync", true, true, 0, 1, 1, Toggle},
     // Full speed: applied only with vsync off (vsync holds the display's rate itself).
@@ -276,6 +286,9 @@ void ApplyLocked(Option option) {
         break;
     case Option::Msaa:
         SgxdRenderer::RasterizerSgxd::SetTopMsaa(value != 0);
+        break;
+    case Option::ScreenFilter:
+        SgxdPresent::SetSmoothScreens(value != 0);
         break;
     case Option::StatsOverlay:
         StatsHud::SetShown(value != 0);

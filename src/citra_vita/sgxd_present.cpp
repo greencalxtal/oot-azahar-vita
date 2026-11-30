@@ -3,6 +3,7 @@
 // Refer to the license.txt file included.
 
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <cstdio>
 #include <mutex>
@@ -1032,6 +1033,14 @@ std::pair<float, float> QuadSize(const ScreenQuad& quad) {
 
 } // namespace
 
+namespace {
+std::atomic<bool> smooth_screens{false};
+} // namespace
+
+void SetSmoothScreens(bool on) {
+    smooth_screens.store(on, std::memory_order_relaxed);
+}
+
 bool DrawGuestScreen(u32 va, const u8* cpu, u32 stride, u32 columns, u32 pica_format,
                      const ScreenQuad& quad, float opacity) {
     u32 code, swizzle, bytes;
@@ -1064,12 +1073,14 @@ bool DrawGuestScreen(u32 va, const u8* cpu, u32 stride, u32 columns, u32 pica_fo
     const float uv[4][2] = {{u_end, 0.0f}, {u_end, 1.0f}, {0.0f, 0.0f}, {0.0f, 1.0f}};
     PutScreenVertices(slot, quad, opacity, uv);
 
-    // Point sampled: each display pixel shows the framebuffer pixel under its centre. A
-    // translucent screen (the overlay, drawn smaller than the 3DS's) is filtered, and reads its
-    // alpha as one (RGBA as RGB1: the LCD shows no alpha).
+    // Point sampled: each display pixel shows the framebuffer pixel under its centre, unless the
+    // player chose the smooth filter (SetSmoothScreens). A translucent screen (the overlay, drawn
+    // smaller than the 3DS's) is filtered, and reads its alpha as one (RGBA as RGB1: the LCD shows
+    // no alpha).
     const bool blend = opacity < 1.0f;
+    const bool bilinear = blend || smooth_screens.load(std::memory_order_relaxed);
     u32 tex[4];
-    sgxd_recipe_texture_words_format(va, texels, columns, blend ? 1 : 0, code,
+    sgxd_recipe_texture_words_format(va, texels, columns, bilinear ? 1 : 0, code,
                                      blend && swizzle == 2 ? 6 : swizzle, tex);
     const State::PixelEntry& e = PixelEntryFor(tex, blend);
     SgxdRecipeDrawPrograms& p = g.screen_programs[slot];

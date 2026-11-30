@@ -1768,6 +1768,17 @@ void Ui::BuildRows() {
          0,
          nullptr,
          nullptr});
+    add({Option::ScreenFilter,
+         Category::Display,
+         Kind::Choice,
+         Translatable("Screen filter"),
+         Translatable("How the top screen is enlarged to the display at native resolution. Sharp: "
+                      "every 3DS pixel a crisp block. Smooth: blends neighbouring pixels, softer "
+                      "and less blocky. It costs nothing."),
+         {Translatable("Sharp"), Translatable("Smooth")},
+         0,
+         nullptr,
+         nullptr});
     add({Option::StatsOverlay,
          Category::Display,
          Kind::Toggle,
