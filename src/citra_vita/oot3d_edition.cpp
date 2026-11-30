@@ -132,12 +132,12 @@ bool LoadKeys(std::string& missing) {
 
 std::string KeysHelp(bool player_keys) {
     if (player_keys) {
-        return fmt::format("Se han usado las claves de {}: puede que estén mal. Bórralo para "
-                           "usar las del emulador.",
+        return fmt::format("The keys in {} were used, and they may be wrong. Delete it to use the "
+                           "emulator's own keys.",
                            UserKeysFile);
     }
-    return fmt::format("Las claves del emulador no han servido. Si tienes el aes_keys.txt de tu "
-                       "consola, cópialo a {} y vuelve a abrir el juego.",
+    return fmt::format("The emulator's own keys did not work. If you have your console's "
+                       "aes_keys.txt, copy it to {} and open the game again.",
                        UserKeysFile);
 }
 
@@ -236,17 +236,17 @@ PreparedGame PrepareGame(const ShowProgress& show) {
                 return game;
             }
         }
-        game.error = fmt::format("No hay juego en {}.\n\nCopia ahí el .cia de Ocarina of Time 3D "
-                                 "(cifrado o descifrado, tal cual).",
+        game.error = fmt::format("No game in {}.\n\nCopy your Ocarina of Time 3D .cia there "
+                                 "(encrypted or decrypted, as it is).",
                                  DataDirectory);
         return game;
     }
 
     const std::string cia_path = DataDirectory + *cia;
-    show(fmt::format("Leyendo {}...", *cia), -1.0f);
+    show(fmt::format("Reading {}...", *cia), -1.0f);
     const auto info = FileSys::ProbeCia(cia_path);
     if (!info) {
-        game.error = fmt::format("{} no es un CIA válido.", cia_path);
+        game.error = fmt::format("{} is not a valid CIA.", cia_path);
         return game;
     }
     game.title_id = info->title_id;
@@ -275,7 +275,7 @@ PreparedGame PrepareGame(const ShowProgress& show) {
     }
     for (const std::string& candidate : {cache, other}) {
         if (same_cia && FileUtil::Exists(candidate)) {
-            show("Comprobando el juego descifrado...", -1.0f);
+            show("Checking the decrypted game...", -1.0f);
             if (FileSys::VerifyDecryptedNcch(candidate)) {
                 game.path = candidate;
                 LOG_INFO(Frontend, "oot3d: cached {}", candidate);
@@ -291,20 +291,20 @@ PreparedGame PrepareGame(const ShowProgress& show) {
     std::string missing;
     const bool player_keys = LoadKeys(missing);
     if (!missing.empty()) {
-        game.error = fmt::format("Faltan claves para descifrar el CIA:{}.\n\n{}", missing,
+        game.error = fmt::format("Keys needed to decrypt the CIA are missing:{}.\n\n{}", missing,
                                  KeysHelp(player_keys));
         return game;
     }
     if (const auto free = FreeBytes("ux0:"); free && *free < info->content_size + 16 * MiB) {
-        game.error = fmt::format("Hacen falta {} MiB libres en ux0: para el juego descifrado "
-                                 "(hay {} MiB).",
+        game.error = fmt::format("The decrypted game needs {} MiB free on ux0: "
+                                 "({} MiB free).",
                                  (info->content_size + 16 * MiB) / MiB, *free / MiB);
         return game;
     }
 
     const u64 start = sceKernelGetProcessTimeWide();
-    const std::string title = fmt::format("Preparando el juego (solo la primera vez): "
-                                          "descifrando {} MiB...",
+    const std::string title = fmt::format("Preparing the game (first time only): "
+                                          "decrypting {} MiB...",
                                           info->content_size / MiB);
     show(title, 0.0f);
     const auto status = FileSys::DecryptCia(cia_path, cache, compress, [&](u64 done, u64 total) {
@@ -317,7 +317,7 @@ PreparedGame PrepareGame(const ShowProgress& show) {
     LOG_INFO(Frontend, "oot3d: decryption {} in {:.1f} s", FileSys::CiaDecryptStatusName(status),
              static_cast<double>(sceKernelGetProcessTimeWide() - start) / 1e6);
     if (status != FileSys::CiaDecryptStatus::Success) {
-        game.error = fmt::format("No se pudo descifrar el CIA: {}.", FileSys::CiaDecryptStatusName(status));
+        game.error = fmt::format("The CIA could not be decrypted: {}.", FileSys::CiaDecryptStatusName(status));
         if (status == FileSys::CiaDecryptStatus::ErrorNoTitleKey ||
             status == FileSys::CiaDecryptStatus::ErrorTitleKey ||
             status == FileSys::CiaDecryptStatus::ErrorNcchKeys ||

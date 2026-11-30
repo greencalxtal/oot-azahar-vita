@@ -2977,7 +2977,7 @@ void RunOot3dEdition(Core::System& system, VitaFrontend::EmuWindowVita& window,
     if (!game.error.empty()) {
         LOG_ERROR(Frontend, "oot3d: {}", game.error);
         // As the crash notice: until X or O is pressed and let go.
-        ui.SetStatusMessage(game.error + "\n\nPulsa X u O para salir.");
+        ui.SetStatusMessage(game.error + "\n\nPress X or O to quit.");
         int phase = 0;
         while (phase < 3 && !window.IsQuitRequested()) {
             present();
