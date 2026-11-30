@@ -19,6 +19,7 @@
 #include "citra_vita/crash_report.h"
 #include "citra_vita/i18n.h"
 #include "citra_vita/sgxd_present.h"
+#include "citra_vita/data_dir.h"
 #include "common/assert.h"
 #include "common/logging/log.h"
 #include "common/named_thread.h"
@@ -774,7 +775,7 @@ void ShowLast() {
         SgxdRenderer::SgxdCacheRange(buffer, DisplayWidth * DisplayHeight * 4, SGXD_CACHE_INVALIDATE,
                                     SgxdRenderer::CacheSite::Other);
         char path[64];
-        std::snprintf(path, sizeof(path), "ux0:data/azahar/frame_%02u.ppm", dump_index++ % 20);
+        std::snprintf(path, sizeof(path), VITA_DATA_DIR "frame_%02u.ppm", dump_index++ % 20);
         WriteDisplayPpm(path, buffer);
         LOG_INFO(Frontend, "wrote {}", path);
     }

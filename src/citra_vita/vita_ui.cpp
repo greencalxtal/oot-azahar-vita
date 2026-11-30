@@ -50,6 +50,7 @@
 #include "citra_vita/stats_hud.h"
 #include "citra_vita/uvc_stream.h"
 #include "citra_vita/vita_ui.h"
+#include "citra_vita/data_dir.h"
 #include "common/assert.h"
 #include "common/file_derived.h"
 #include "common/file_util.h"
@@ -82,7 +83,7 @@ constexpr float ScreenHeight = 544.0f;
 /// Where titles are looked for. One directory, no recursion: a console file manager is enough
 /// work to use that a deep tree is worse than a flat one. A build with the debug tools also lists
 /// the host PC's ROMs (host0:roms); without one host0 does not open and adds nothing.
-constexpr char GameDirectory[] = "ux0:/data/azahar/roms";
+constexpr char GameDirectory[] = VITA_DATA_DIR_ROOTED "roms";
 #ifdef VITA_DEBUG_TOOLS
 constexpr char HostGameDirectory[] = "host0:roms";
 #endif
@@ -143,13 +144,13 @@ std::string LocalTimeText(u64 seconds) {
 
 /// The full checks' outcomes (Ui::RememberCheck), a line a file: its size, the outcome, the part,
 /// the path, tab-separated.
-constexpr char CheckRecordFile[] = "ux0:data/azahar/checks.txt";
+constexpr char CheckRecordFile[] = VITA_DATA_DIR "checks.txt";
 
 /// Where Ui keeps the titles' names between runs (Ui::title_cache): a line a file, its size, path,
 /// name, publisher and whether its icon is cached, tab-separated.
-constexpr char TitleCacheFile[] = "ux0:data/azahar/titles.txt";
+constexpr char TitleCacheFile[] = VITA_DATA_DIR "titles.txt";
 /// The titles' 48x48 icons, a file a title (IconFile), RGB565 rows as the SMDH decodes them.
-constexpr char IconDirectory[] = "ux0:data/azahar/icons";
+constexpr char IconDirectory[] = VITA_DATA_DIR "icons";
 constexpr u32 IconSize = 48;
 /// The font atlas's slots for icons: a screen shows at most a dozen, and the rest keep the
 /// icons last shown, so that scrolling back finds them still there.

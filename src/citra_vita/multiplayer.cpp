@@ -9,6 +9,7 @@
 
 #include "citra_vita/i18n.h"
 #include "citra_vita/multiplayer.h"
+#include "citra_vita/data_dir.h"
 #include "common/logging/log.h"
 #include "common/named_thread.h"
 #include "core/core.h"
@@ -24,7 +25,7 @@ namespace {
 using State = Network::RoomMember::State;
 using Error = Network::RoomMember::Error;
 
-constexpr char FieldsPath[] = "ux0:data/azahar/multiplayer.txt";
+constexpr char FieldsPath[] = VITA_DATA_DIR "multiplayer.txt";
 
 Fields fields{"", Network::DefaultRoomPort, "Vita", ""};
 

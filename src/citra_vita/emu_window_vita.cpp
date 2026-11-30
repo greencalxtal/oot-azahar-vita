@@ -27,6 +27,7 @@
 #include "citra_vita/sgxd_present.h"
 #include "citra_vita/uvc_stream.h"
 #include "citra_vita/vita_ui.h"
+#include "citra_vita/data_dir.h"
 #include "common/assert.h"
 #include "common/logging/log.h"
 #include "common/mutex.h"
@@ -240,7 +241,7 @@ public:
     void Load() {
 #ifdef VITA_DIAGNOSTICS
         loaded = true;
-        FILE* f = std::fopen("ux0:data/azahar/autoinput.txt", "rb");
+        FILE* f = std::fopen(VITA_DATA_DIR "autoinput.txt", "rb");
         if (f == nullptr) {
             return;
         }

@@ -40,8 +40,11 @@ bool SetRegexFilter(const std::string& regex);
 void SetColorConsoleBackendEnabled(bool enabled);
 
 #ifdef __vita__
-/// The crash report the next start prints (citra_vita's CrashReport::PrintLast).
-constexpr char CrashReportPath[] = "ux0:data/azahar/crash.txt";
+/// The crash report the next start prints (citra_vita's CrashReport::PrintLast):
+/// ux0:data/azahar/crash.txt unless the frontend picks another (SetCrashReportPath).
+extern char CrashReportPath[96];
+/// Sets CrashReportPath, at start, before anything is logged.
+void SetCrashReportPath(const char* path);
 /// Appends `text` to the crash report, where a critical message outlives a lost debug
 /// link and the next launch's console. Allocates nothing.
 void AppendCrashReport(std::string_view text);

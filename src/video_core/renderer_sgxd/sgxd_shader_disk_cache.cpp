@@ -39,7 +39,6 @@ constexpr std::size_t ReadBytes = 64 * 1024;
 /// A batch is written once it is this large or its oldest program has waited this long.
 constexpr std::size_t BatchBytes = 256 * 1024;
 constexpr u32 BatchUs = 10'000'000;
-constexpr const char* Directory = ShaderDiskCache::Root;
 #ifdef VITA_DIAGNOSTICS
 constexpr const char* BuildKind = "diag";
 #else
@@ -227,7 +226,7 @@ void ShaderDiskCache::Open(u64 title_id) {
     const u64 version = Common::ComputeHash64(build.data(), build.size()) ^
                         Common::ComputeHash64(flags.data(), flags.size());
     const std::string directory =
-        fmt::format("{}/{:016x}.{}.{:016x}", Directory, title_id, BuildKind, version);
+        fmt::format("{}/{:016x}.{}.{:016x}", ShaderDiskCache::Root, title_id, BuildKind, version);
     const std::string path = directory + "/programs";
     Shared& s = State();
     // The process's first title, or another one: a savestate load's new rasterizer keeps what
@@ -244,7 +243,7 @@ void ShaderDiskCache::Open(u64 title_id) {
         s.file_bytes = 0;
         s.read = false;
         s.failed = false;
-        sceIoMkdir(Directory, 0777);
+        sceIoMkdir(ShaderDiskCache::Root, 0777);
         sceIoMkdir(directory.c_str(), 0777);
         s.loader = Common::NamedThread{Common::ThreadCfg{"SgxdShaderLoad", 256 * 1024},
                                        [](std::stop_token stop) { Load(stop); }};
@@ -254,7 +253,7 @@ void ShaderDiskCache::Open(u64 title_id) {
 
 void ShaderDiskCache::Forget(u64 title_id) {
     Shared& s = State();
-    if (!s.path.starts_with(fmt::format("{}/{:016x}.", Directory, title_id))) {
+    if (!s.path.starts_with(fmt::format("{}/{:016x}.", ShaderDiskCache::Root, title_id))) {
         return;
     }
     s.loader = Common::NamedThread{};

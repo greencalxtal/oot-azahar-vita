@@ -89,6 +89,7 @@
 #include "core/loader/title_patches.h"
 #ifdef AZAHAR_OOT3D_EDITION
 #include "citra_vita/oot3d_edition.h"
+#include "citra_vita/data_dir.h"
 #endif
 #include "core/movie.h"
 #include "video_core/gpu.h"
@@ -97,6 +98,7 @@
 #include "video_core/renderer_sgxd/renderer_sgxd.h"
 #include "video_core/renderer_sgxd/sgxd_backend.h"
 #include "video_core/right_eye_disabler.h"
+#include "video_core/renderer_sgxd/sgxd_shader_disk_cache.h"
 
 #ifdef AZAHAR_PGO_GENERATE
 // LLVM's profile runtime (tools/pgo): the profile serialised into a buffer of the caller's.
@@ -157,12 +159,20 @@ int g_cores_unlocked = 0;
 /// CrashReport::Recover (crashed=PATH), or a title's that crashed (RunTitle).
 std::string g_crash_notice;
 
-constexpr char UserDirectory[] = "ux0:/data/azahar/";
+constexpr char UserDirectory[] = VITA_DATA_DIR_ROOTED;
 
 void SetupPaths() {
     // Must happen before anything asks for a path: the first request bootstraps the whole table
     // from whatever the platform default is, and on this console there is no such thing.
     FileUtil::SetUserPath(UserDirectory);
+}
+
+/// The libraries this vpk shares with the other one keep their files in this one's folder: first
+/// thing in main, before the last run's crash report is looked for (CrashReport::PrintLast), or
+/// the other vpk's would be taken.
+void SetupSharedLibraryPaths() {
+    Common::Log::SetCrashReportPath(VITA_DATA_DIR "crash.txt");
+    SgxdRenderer::ShaderDiskCache::Root = VITA_DATA_DIR "shaders";
 }
 
 void MigrateNandLayout() {
@@ -1795,7 +1805,7 @@ bool RunTitle(Core::System& system, VitaFrontend::EmuWindowVita& window, VitaFro
     // ux0:data/azahar/autoload.txt names a savestate slot to restore before the title runs,
     // when the launch arguments name none.
     if (state_arguments.load < 0) {
-        if (FILE* f = std::fopen("ux0:data/azahar/autoload.txt", "rb")) {
+        if (FILE* f = std::fopen(VITA_DATA_DIR "autoload.txt", "rb")) {
             char buf[16]{};
             std::fread(buf, 1, sizeof(buf) - 1, f);
             std::fclose(f);
@@ -3064,7 +3074,14 @@ int EmulatorMain() {
 #else
     constexpr bool replay_player = false;
 #endif
+    // Nor in the Ocarina of Time 3D edition, whose bubble is meant to go straight into the game.
+#ifdef AZAHAR_OOT3D_EDITION
+    constexpr bool straight_in = true;
+#else
+    constexpr bool straight_in = false;
+#endif
     if (Config::Global(Option::StartupNotice) != 0 && !crash_restart && !replay_player &&
+        !straight_in &&
         (!g_launched_by_path || asked)) {
         VitaFrontend::ShowGxmNotice(
             Tr("Before Azahar starts"),
@@ -3424,6 +3441,7 @@ int main(int argc, char* argv[]) {
                                                             offsetof(NewlibReentSlot, reent));
     ASSERT(newlib_reent_slots->thread_id == sceKernelGetThreadId());
 #endif
+    SetupSharedLibraryPaths();
     const bool relaunched = TakeRelaunchArguments(argc, argv);
     // A restart's arguments are its marker and the launch parameter, taken above. A launch by
     // path (LOADP, SceAppMgr's LaunchAppByPath) hands over the SELF's own path as the

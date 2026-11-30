@@ -14,6 +14,7 @@
 
 #include "citra_vita/i18n.h"
 #include "citra_vita/menu_glyphs.h"
+#include "citra_vita/data_dir.h"
 #include "common/assert.h"
 #include "common/logging/log.h"
 
@@ -43,7 +44,7 @@ constexpr float GlyphDrop = 2.0f;
 /// The glyphs as the last start drew them: drawing them from the system's font takes seconds,
 /// reading them back a few ms. A header (CacheMagic, the key, the count), then each glyph: its
 /// code, width, height and a pad (u16 each), its advance and corner (floats), its coverage.
-constexpr char CacheFile[] = "ux0:data/azahar/menu_glyphs.bin";
+constexpr char CacheFile[] = VITA_DATA_DIR "menu_glyphs.bin";
 constexpr u32 CacheMagic = 0x4c475a41; // "AZGL"
 
 /// What the glyphs were drawn for: the characters, their size, margin and drop, and the cache's

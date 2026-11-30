@@ -49,7 +49,8 @@ public:
     u32 WriteBatch(bool all = false);
 
     /// The versions' directories, TITLE.KIND.VERSION each: TITLE the program id in 16 hex digits.
-    static constexpr const char* Root = "ux0:data/azahar/shaders";
+    /// The frontend may set another before the first Open (one folder per vpk).
+    static inline const char* Root = "ux0:data/azahar/shaders";
     /// No title running, its directories about to be deleted: the programs a run of the title
     /// read or stored, kept for the process, dropped, so that its next Open reads the card again.
     static void Forget(u64 title_id);

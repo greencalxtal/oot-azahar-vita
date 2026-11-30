@@ -35,21 +35,22 @@ but the mod you add must match your region.
 ### 2. Get the VPK
 
 Download `OoT3D-Azahar.vpk` from the [releases](https://github.com/greencalxtal/oot-azahar-vita/releases).
-Its title ID is `AZOT00001`, so it installs next to regular Azahar without replacing it. Both
-share saves and settings in `ux0:data/azahar/`.
+Its title ID is `AZOT00001`, and it keeps all its data in `ux0:data/oot-azahar-vita/`, so it
+installs next to a regular Azahar without touching its games, saves or settings.
 
 You can also [build it yourself](#building).
 
 ### 3. Copy the files to the Vita
 
 1. Install `OoT3D-Azahar.vpk` with VitaShell.
-2. Copy your `.cia` to **`ux0:data/oot3d/`**. If there are several, the most recently modified
-   one is used.
+2. Copy your `.cia` to **`ux0:data/oot-azahar-vita/`** (create the folder if it is not there
+   yet; the app creates it on its first start). If there are several, the most recently
+   modified one is used.
 3. Optional single-screen mod: from the
    [Ocarina ReFramed releases](https://github.com/OTPR26/OOT3DHud/releases), download the
    *Single-Screen Mods* zip. Find your region's folder inside it (`0004000000033600` for
-   Europe) and copy that folder to `ux0:data/azahar/load/mods/`, so that you end up with
-   `ux0:data/azahar/load/mods/0004000000033600/code.ips`.
+   Europe) and copy that folder to `ux0:data/oot-azahar-vita/load/mods/`, so that you end up
+   with `ux0:data/oot-azahar-vita/load/mods/0004000000033600/code.ips`.
 4. If you use an overclocking plugin, set the CPU to 500 MHz (same as upstream Azahar).
 
 ### 4. Play
@@ -60,7 +61,7 @@ save states and so on).
 
 ## Optional settings
 
-Create `ux0:data/oot3d/env.txt` with `KEY=VALUE` lines (`#` starts a comment). Without the file,
+Create `ux0:data/oot-azahar-vita/env.txt` with `KEY=VALUE` lines (`#` starts a comment). Without the file,
 the defaults apply:
 
 | Key | Default | What it does |
@@ -72,21 +73,24 @@ the defaults apply:
 
 ## Paths on the Vita
 
-- `ux0:data/oot3d/`: your `.cia`, `env.txt`, an optional `aes_keys.txt`, and `cache/` (the
-  decrypted copy; it can be deleted and is made again).
-- `ux0:data/azahar/`: saves (`sdmc/`), settings, shader cache, mods (`load/mods/`) and the log
-  (`log/azahar_log.txt`), shared with regular Azahar.
+Everything is in `ux0:data/oot-azahar-vita/`, apart from a regular Azahar's
+`ux0:data/azahar/`:
+
+- your `.cia`, `env.txt` and an optional `aes_keys.txt`;
+- `decrypted/`: the decrypted copy of the game (it can be deleted, and is made again);
+- the emulator's own folders: saves (`sdmc/`), `settings.txt`, shader cache (`shaders/`), mods
+  (`load/mods/`), the log (`log/azahar_log.txt`) and crash reports (`crashes/`).
 
 ## Troubleshooting
 
-- **"No game in ux0:data/oot3d/"**: there is no `.cia` in `ux0:data/oot3d/`. Watch out for
+- **"No game in ux0:data/oot-azahar-vita/"**: there is no `.cia` there. Watch out for
   extensions like `.cia.txt`.
 - **Decryption fails**: the CIA is incomplete or damaged. The emulator's keys work for normal
-  CIAs. If yours needs others, put your `aes_keys.txt` in `ux0:data/oot3d/`, and its keys are
+  CIAs. If yours needs others, put your `aes_keys.txt` in `ux0:data/oot-azahar-vita/`, and its keys are
   used instead of the built-in ones.
 - **Graphical glitches**: try `OOT_HIDEBOTTOM=0` in `env.txt`.
-- **Crashes**: open an issue with the log (`ux0:data/azahar/log/azahar_log.txt`) and the
-  `ux0:data/azahar/crashes/crash-….zip` that Azahar's crash notice names.
+- **Crashes**: open an issue with the log (`ux0:data/oot-azahar-vita/log/azahar_log.txt`) and
+  the `ux0:data/oot-azahar-vita/crashes/crash-….zip` that the crash notice names.
 
 ## Building
 
@@ -116,6 +120,8 @@ version changes.
 - `src/core/hw/aes/key.*`: `LoadBuiltInKeys()` and `LoadUserKeys()`.
 - `src/citra_vita/oot3d_edition.*`: direct boot, cache, mod and first-run settings; the
   `citra_vita_oot3d.vpk-vpk` target.
+- `src/citra_vita/data_dir.h`: one data folder per vpk (`ux0:data/oot-azahar-vita/` for the
+  edition); the shared libraries' crash report and shader cache follow it.
 - `src/citra_vita/sce_sys_oot3d/`: the bubble and LiveArea, made by
   `src/citra_vita/tools/oot3d_livearea.sh` from the images in `sce_sys_oot3d/src/`. To use
   others, replace them with yours under the same names and run it again.

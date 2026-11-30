@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "common/common_types.h"
+#include "citra_vita/data_dir.h"
 
 namespace Cheats {
 class CheatEngine;
@@ -17,7 +18,7 @@ class CheatEngine;
 namespace VitaFrontend::CrashReport {
 
 /// Where PrintLast sets the last run's report aside.
-constexpr char LastReportPath[] = "ux0:data/azahar/crash-last.txt";
+constexpr char LastReportPath[] = VITA_DATA_DIR "crash-last.txt";
 
 /// The last run's report, if it left one: printed on the debug channel and set aside
 /// (ux0:data/azahar/crash.txt to crash-last.txt).

@@ -16,6 +16,7 @@
 #include "citra_vita/config.h"
 #include "citra_vita/control_layouts.h"
 #include "citra_vita/sgxd_present.h"
+#include "citra_vita/data_dir.h"
 #include "common/assert.h"
 #include "common/logging/log.h"
 #include "common/settings.h"
@@ -75,7 +76,7 @@ constexpr OnScreen Defaults[SpotCount] = {
     {40.0f, 40.0f, 64.0f},   // Swap screens
 };
 
-constexpr char LayoutsPath[] = "ux0:data/azahar/control_layouts.txt";
+constexpr char LayoutsPath[] = VITA_DATA_DIR "control_layouts.txt";
 
 Common::Mutex mutex;
 std::vector<ControlLayout> layouts;

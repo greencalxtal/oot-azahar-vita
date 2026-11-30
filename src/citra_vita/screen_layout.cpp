@@ -12,6 +12,7 @@
 #include <fmt/format.h>
 
 #include "citra_vita/screen_layout.h"
+#include "citra_vita/data_dir.h"
 #include "common/assert.h"
 #include "common/logging/log.h"
 #include "common/mutex.h"
@@ -234,7 +235,7 @@ Affine Fitted(const Affine& transform, Size size, bool stretch) {
 
 namespace {
 
-constexpr char LayoutsPath[] = "ux0:data/azahar/layouts.txt";
+constexpr char LayoutsPath[] = VITA_DATA_DIR "layouts.txt";
 /// The screens' keys in the file, by Screen.
 constexpr const char* ScreenKeys[] = {"top", "bottom"};
 

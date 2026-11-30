@@ -33,6 +33,8 @@
 #include "common/common_paths.h"
 #include "common/file_util.h"
 #include "common/literals.h"
+#include <cstdio>
+
 #include "common/logging/backend.h"
 #include "common/logging/log.h"
 #include "common/logging/log_entry.h"
@@ -678,6 +680,12 @@ void FmtLogMessageImpl(Class log_class, Level log_level, const char* filename,
     }
 }
 #ifdef __vita__
+char CrashReportPath[96] = "ux0:data/azahar/crash.txt";
+
+void SetCrashReportPath(const char* path) {
+    std::snprintf(CrashReportPath, sizeof(CrashReportPath), "%s", path);
+}
+
 void AppendCrashReport(std::string_view text) {
     // The preamble's own lines come through here too, after the flag is set.
     if (report_preamble != nullptr && !report_begun.test_and_set()) {

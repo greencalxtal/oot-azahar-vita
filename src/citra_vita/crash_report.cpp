@@ -49,6 +49,7 @@
 #include "azahar_native.h"
 #include "citra_vita/config.h"
 #include "citra_vita/crash_report.h"
+#include "citra_vita/data_dir.h"
 #include "common/assert.h"
 #include "common/build_id.h"
 #include "common/logging/backend.h"
@@ -79,7 +80,7 @@ extern unsigned int _newlib_heap_size_user;
 
 namespace {
 
-constexpr const char* ReportPath = Common::Log::CrashReportPath;
+const char* const ReportPath = Common::Log::CrashReportPath;
 
 char assert_text[256];
 /// The size of the last allocation malloc refused (operator new's, before its std::bad_alloc).
@@ -1524,7 +1525,7 @@ u64 DumpBytesWritten(long since) {
 }
 
 namespace {
-constexpr char DumpSizePath[] = "ux0:data/azahar/dump-size.txt";
+constexpr char DumpSizePath[] = VITA_DATA_DIR "dump-size.txt";
 }
 
 u64 LastDumpSize() {
@@ -1555,7 +1556,7 @@ void NoteDumpSize(const char* path) {
 
 namespace {
 
-constexpr char CrashesDir[] = "ux0:data/azahar/crashes";
+constexpr char CrashesDir[] = VITA_DATA_DIR "crashes";
 
 struct ZipEntry {
     std::string name;

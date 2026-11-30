@@ -20,6 +20,7 @@
 #include "citra_vita/input_factory_vita.h"
 #include "citra_vita/stats_hud.h"
 #include "citra_vita/uvc_stream.h"
+#include "citra_vita/data_dir.h"
 #include "common/assert.h"
 #include "common/file_util.h"
 #include "common/logging/log.h"
@@ -33,7 +34,7 @@ namespace VitaFrontend::Config {
 
 namespace {
 
-constexpr char SettingsPath[] = "ux0:data/azahar/settings.txt";
+constexpr char SettingsPath[] = VITA_DATA_DIR "settings.txt";
 /// The file's section of the values for all games; every other section is a title's.
 constexpr char GlobalSection[] = "all games";
 

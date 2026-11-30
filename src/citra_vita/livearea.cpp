@@ -17,6 +17,7 @@
 
 #include "citra_vita/i18n.h"
 #include "citra_vita/livearea.h"
+#include "citra_vita/data_dir.h"
 #include "common/file_util.h"
 #include "common/logging/log.h"
 
@@ -25,7 +26,7 @@ namespace VitaFrontend::LiveArea {
 namespace {
 
 /// Where a bubble is put together; the promoter moves it to ux0:app/ID.
-constexpr char StagingDirectory[] = "ux0:data/azahar/bubble";
+constexpr char StagingDirectory[] = VITA_DATA_DIR "bubble";
 /// The file in the bubble its eboot reads the title's path from (bubble/main.c).
 constexpr char TitleFile[] = "title.txt";
 /// What the user is told when a bubble cannot be made from Azahar's own files.
