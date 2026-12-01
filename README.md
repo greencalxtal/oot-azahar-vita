@@ -1,4 +1,6 @@
-# Ocarina of Time 3D for the PS Vita
+# oot-azahar-vita
+
+Ocarina of Time 3D for the PS Vita.
 
 ![LiveArea](src/citra_vita/sce_sys_oot3d/livearea/contents/bg.png)
 
@@ -8,6 +10,10 @@ card, open the bubble and play. No game list, no keys to dump, no manual decrypt
 
 This repository has no game, no keys and no mod. You need your own copy of OoT3D (Europe, USA
 or Japan; tested with the European Rev 1).
+
+Made with heavy use of AI: most of the code, debugging and docs were written by Claude
+(Anthropic's Claude Code), with me directing it and testing on my own Vita. See
+[About AI use](#about-ai-use).
 
 ## You need
 
@@ -23,7 +29,7 @@ ship it, so you download it yourself.
 
 ## Install
 
-1. Download `OoT3D-Azahar.vpk` from the
+1. Download `oot-azahar-vita.vpk` from the
    [releases](https://github.com/greencalxtal/oot-azahar-vita/releases) and install it with
    VitaShell.
 2. Download the mod from its [GameBanana page](https://gamebanana.com/mods/695893)
@@ -117,6 +123,14 @@ it.
 
 For the emulator itself, see the upstream docs: [native execution](docs/native-execution.md),
 [threads](docs/threads.md), [sgxd](docs/sgxd/README.md), [debugging](docs/debugging.md).
+
+## About AI use
+
+I'm not hiding it: this project was built with Claude Code doing most of the work. It wrote
+the decryption, the mod installer, the display tweaks and the fix for the exit freeze, and
+debugged them on a real Vita through remote tools. I decided what to build, checked the
+results and played the game. Every commit Claude worked on says so (`Co-Authored-By`). If you
+find a bug, report it like any other; just know where the code came from.
 
 ## Credits
 
