@@ -171,6 +171,17 @@ void SetupPaths() {
 /// thing in main, before the last run's crash report is looked for (CrashReport::PrintLast), or
 /// the other vpk's would be taken.
 void SetupSharedLibraryPaths() {
+#ifdef VITA_OLD_DATA_DIR
+    // The edition's data folder had another name: it moves, CIA, saves and settings with it,
+    // before anything opens a file in either. Nothing logs yet, so nothing is written about it.
+    {
+        SceIoStat st{};
+        if (sceIoGetstat(VITA_OLD_DATA_DIR, &st) >= 0 &&
+            sceIoGetstat("ux0:data/" VITA_DATA_NAME, &st) < 0) {
+            sceIoRename(VITA_OLD_DATA_DIR, "ux0:data/" VITA_DATA_NAME);
+        }
+    }
+#endif
     Common::Log::SetCrashReportPath(VITA_DATA_DIR "crash.txt");
     SgxdRenderer::ShaderDiskCache::Root = VITA_DATA_DIR "shaders";
 }
