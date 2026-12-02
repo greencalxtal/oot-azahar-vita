@@ -144,7 +144,7 @@ void Init() {
     // (FontGlobalScale).
     const ImFont* font = io.Fonts->Fonts[0];
     constexpr float scale = 1.2f;
-    for (const char c : std::string_view{" 0123456789%/.fmpsVolueScrnhtadil"}) {
+    for (const char c : std::string_view{" 0123456789%/.fmpsVolueScrnhtadilv"}) {
         const ImFontGlyph* g = font->FindGlyph(static_cast<ImWchar>(c));
         ASSERT_MSG(g != nullptr && g->Codepoint == static_cast<u32>(c),
                    "stats overlay: the font has no glyph for {:?}", c);
