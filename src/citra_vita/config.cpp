@@ -98,7 +98,7 @@ const std::array<Definition, Count> definitions{{
     {"top_scale", true, true, 0, 4, 0, Scales},
     {"msaa", true, true, 0, 1, 0, Toggle},
     {"screen_filter", true, true, 0, 1, DefaultScreenFilter, ScreenFilters},
-    {"stats_overlay", false, true, 0, 1, 1, Toggle},
+    {"stats_overlay", false, true, 0, 1, 0, Toggle},
     {"vsync", true, true, 0, 1, 1, Toggle},
     // Full speed: applied only with vsync off (vsync holds the display's rate itself).
     {"speed_limit", true, true, 0, 200, 100, {}},
