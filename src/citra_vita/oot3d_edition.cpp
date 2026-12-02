@@ -643,6 +643,41 @@ void InstallMods(u64 title_id, const ShowProgress& show) {
     LOG_INFO(Frontend, "oot3d: mod {} copied to {}", version, target);
 }
 
+void DefaultModTo60Fps(u64 title_id) {
+    if (EnvValue("OOT_60FPS", 1) == 0) {
+        return;
+    }
+    // Single Screen Experience keeps its Mod Options in the game's save data, modopts.dat
+    // (3.2.2: 448 bytes, "RLG" 2, a second block "MPF1" at 64). Byte 0x33 is "60 FPS
+    // Interpolation": 0 as the mod first writes the file (never chosen: 30 fps), 1 off, 2 on.
+    // Only a 0 becomes a 2, so the player's own choice stays. The file appears on the mod's
+    // first start, so a new player gets 60 fps from the second start on.
+    const std::string path =
+        fmt::format("{}title/{:08x}/{:08x}/data/00000001/modopts.dat",
+                    FileUtil::GetUserPath(FileUtil::UserPath::SDMCDir),
+                    static_cast<u32>(title_id >> 32), static_cast<u32>(title_id));
+    std::string data;
+    if (FileUtil::ReadFileToString(false, path, data) == 0) {
+        return;
+    }
+    constexpr std::size_t FpsOffset = 0x33;
+    if (data.size() != 448 || data.compare(0, 4, "RLG\x02") != 0 ||
+        data.compare(64, 4, "MPF1") != 0) {
+        LOG_WARNING(Frontend, "oot3d: {} is not the modopts.dat this app knows; left as it is",
+                    path);
+        return;
+    }
+    if (data[FpsOffset] != 0) {
+        return;
+    }
+    data[FpsOffset] = 2;
+    if (FileUtil::WriteStringToFile(false, path, data) == data.size()) {
+        LOG_INFO(Frontend, "oot3d: the mod's 60 fps option turned on in {}", path);
+    } else {
+        LOG_ERROR(Frontend, "oot3d: {} could not be written", path);
+    }
+}
+
 void ApplyFirstRunSettings(const std::string& game_path) {
     const std::string key = Config::TitleKeyOf(game_path);
     if (Config::HasTitleValues(key) || EnvValue("OOT_DEFAULTS", 1) == 0) {

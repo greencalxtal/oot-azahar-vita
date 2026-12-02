@@ -72,6 +72,10 @@ struct PreparedGame {
 /// Turned off with OOT_MODS=0, which also takes the app's copy away.
 void InstallMods(u64 title_id, const ShowProgress& show);
 
+/// The single screen mod's "60 FPS Interpolation" on, in its options file in the game's save
+/// data, unless the player has set it either way (OOT_60FPS=0 leaves it alone).
+void DefaultModTo60Fps(u64 title_id);
+
 /// The game's own settings, the first time it runs: the single screen layout, the right stick
 /// as the C-stick (the mod's free camera). Settings the player chose later stay as they are.
 void ApplyFirstRunSettings(const std::string& game_path);

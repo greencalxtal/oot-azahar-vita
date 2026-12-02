@@ -10,13 +10,18 @@
 #include <cstring>
 #include <limits>
 #include <optional>
+#include <thread>
 #include <utility>
 #include <vector>
+
+#include <fmt/format.h>
+#include <lodepng.h>
 
 #include <psp2/ctrl.h>
 #include <psp2/display.h>
 #include <psp2/kernel/processmgr.h>
 #include <psp2/kernel/threadmgr.h>
+#include <psp2/rtc.h>
 #include <psp2/touch.h>
 
 #include "azahar_native.h"
@@ -29,6 +34,7 @@
 #include "citra_vita/vita_ui.h"
 #include "citra_vita/data_dir.h"
 #include "common/assert.h"
+#include "common/file_util.h"
 #include "common/logging/log.h"
 #include "common/mutex.h"
 #include "common/process_clock.h"
@@ -49,6 +55,54 @@ constexpr u32 DisplayHeight = 544;
 /// The front panel reports in its own resolution, which is twice the display in each axis.
 constexpr int TouchPanelWidth = 1920;
 constexpr int TouchPanelHeight = 1088;
+
+/// How long the screenshot notice stays under the stats.
+constexpr u64 NoticeUs = 2'000'000;
+
+void ShowNotice(HudStats::Notice notice) {
+    HudStats::notice.store(notice, std::memory_order_relaxed);
+    HudStats::notice_until_us.store(sceKernelGetProcessTimeWide() + NoticeUs,
+                                    std::memory_order_release);
+}
+
+/// A captured frame (SgxdPresent::CaptureNextFrame) to VITA_DATA_DIR screenshots/, as a PNG
+/// named after the local time. The encode takes a second or two, so it runs on a thread of its
+/// own and the presenting thread only hands the pixels over.
+void SaveScreenshot(std::vector<u8>&& pixels) {
+    std::thread([pixels = std::move(pixels)] {
+        SceDateTime now{};
+        sceRtcGetCurrentClockLocalTime(&now);
+        const std::string dir = VITA_DATA_DIR "screenshots/";
+        std::string path = fmt::format("{}oot3d_{:04}{:02}{:02}_{:02}{:02}{:02}.png", dir,
+                                       now.year, now.month, now.day, now.hour, now.minute,
+                                       now.second);
+        for (int n = 2; FileUtil::Exists(path); n++) {
+            path = fmt::format("{}oot3d_{:04}{:02}{:02}_{:02}{:02}{:02}_{}.png", dir, now.year,
+                               now.month, now.day, now.hour, now.minute, now.second, n);
+        }
+        std::vector<u8> rgb(std::size_t{DisplayWidth} * DisplayHeight * 3);
+        for (std::size_t i = 0, o = 0; i < pixels.size(); i += 4, o += 3) {
+            rgb[o] = pixels[i];
+            rgb[o + 1] = pixels[i + 1];
+            rgb[o + 2] = pixels[i + 2];
+        }
+        std::vector<u8> png;
+        const unsigned error =
+            lodepng::encode(png, rgb, DisplayWidth, DisplayHeight, LCT_RGB, 8);
+        const bool saved = error == 0 && FileUtil::CreateFullPath(dir) &&
+                           FileUtil::WriteStringToFile(
+                               false, path, std::string_view{reinterpret_cast<const char*>(
+                                                                 png.data()),
+                                                             png.size()}) == png.size();
+        if (saved) {
+            LOG_INFO(Frontend, "screenshot: {}", path);
+        } else {
+            LOG_ERROR(Frontend, "screenshot: {} not written ({})", path,
+                      error != 0 ? lodepng_error_text(error) : "write failed");
+        }
+        ShowNotice(saved ? HudStats::Notice::ScreenshotSaved : HudStats::Notice::ScreenshotFailed);
+    }).detach();
+}
 } // Anonymous namespace
 
 EmuWindowVita::EmuWindowVita(Core::System& system_) : system{system_} {
@@ -378,6 +432,12 @@ void EmuWindowVita::PollEvents() {
         pause_ui.load(std::memory_order_acquire) != nullptr) {
         ToggleSwapScreens();
         ps_shortcut_taken |= ps;
+    }
+    // PS + START over a running title: a screenshot (unless START is the swap shortcut's).
+    if (ps && (pressed & SCE_CTRL_START) != 0 && (shortcut & SCE_CTRL_START) == 0 &&
+        pause_ui.load(std::memory_order_acquire) != nullptr) {
+        SgxdPresent::CaptureNextFrame(SaveScreenshot);
+        ps_shortcut_taken = true;
     }
     const bool released = !ps && ps_held;
     ps_held = ps;

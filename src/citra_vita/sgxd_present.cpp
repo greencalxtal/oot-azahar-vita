@@ -117,6 +117,9 @@ struct State {
     // The last present's buffer, shown once its 3D is done (an async one's at the next
     // BeginFrame), and the chain count by which it is.
     bool shown_pending = false;
+    /// The frame being built is a capture's (CaptureNextFrame), and so is the one shown next.
+    bool capturing_frame = false;
+    bool shown_capture = false;
     u8* shown_buffer = nullptr;
     u32 shown_fence = 0;
     // Flip pacing: a drawn async present goes on screen no sooner than 7/8 of the presents'
@@ -165,6 +168,8 @@ struct State {
 
 State g;
 bool dump_requested = false;
+std::atomic<CaptureSink> capture_sink{nullptr};
+std::atomic<bool> capture_requested{false};
 // The display thread and its gate (outside State, which Shutdown resets by assignment); the gate
 // made at its first use, not before main.
 Common::CoreCondition& DisplayGate() {
@@ -780,6 +785,15 @@ void ShowLast() {
         WriteDisplayPpm(path, buffer);
         LOG_INFO(Frontend, "wrote {}", path);
     }
+    if (std::exchange(g.shown_capture, false)) {
+        // Its 3D is done (FinishLast); nothing draws into it until it has been shown.
+        constexpr std::size_t size = std::size_t{DisplayWidth} * DisplayHeight * 4;
+        SgxdRenderer::SgxdCacheRange(buffer, size, SGXD_CACHE_INVALIDATE,
+                                    SgxdRenderer::CacheSite::Other);
+        if (const CaptureSink sink = capture_sink.load(std::memory_order_acquire)) {
+            sink(std::vector<u8>(buffer, buffer + size));
+        }
+    }
     if (g.queue_mode) {
         // Vsync: to the display thread, in order. Three buffers: at most the one before waits.
         std::scoped_lock lk{DisplayGate()};
@@ -989,6 +1003,7 @@ void BeginFrame(u8 clear_r, u8 clear_g, u8 clear_b) {
     b.max_draws = MaxDraws;
     PutClear(b);
     g.screens_in_frame = 0;
+    g.capturing_frame = capture_requested.exchange(false, std::memory_order_acq_rel);
     g.in_frame = true;
 }
 
@@ -1190,6 +1205,7 @@ void EndFrame() {
         g.shown_pending = true;
         g.shown_buffer = buffer;
         g.shown_fence = sgxd_chain_fence();
+        g.shown_capture = std::exchange(g.capturing_frame, false);
         // The presents' interval, for the flip's pacing: each one's from 4 to 100 ms.
         const SceUInt64 now_us = sceKernelGetProcessTimeWide();
         if (g.last_issue_us != 0) {
@@ -1223,6 +1239,7 @@ void EndFrame() {
     g.shown_pending = true;
     g.shown_buffer = buffer;
     g.shown_fence = sgxd_chain_fence();
+    g.shown_capture = std::exchange(g.capturing_frame, false);
     ShowLast();
 #ifdef VITA_DIAGNOSTICS
     if (g.frame_index % 600 == 0) {
@@ -1236,6 +1253,15 @@ void EndFrame() {
 
 u32 TakeDisplayWaits() {
     return std::exchange(g.display_waits, 0);
+}
+
+void CaptureNextFrame(CaptureSink sink) {
+    capture_sink.store(sink, std::memory_order_release);
+    capture_requested.store(true, std::memory_order_release);
+}
+
+bool CapturingFrame() {
+    return g.capturing_frame;
 }
 
 void DumpNextFrame() {

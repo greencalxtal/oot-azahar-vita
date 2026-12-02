@@ -47,13 +47,13 @@ constexpr u32 BoxColour = IM_COL32(15, 15, 15, 140);
 constexpr u32 TextColour = IM_COL32(255, 255, 255, 255);
 
 /// The overlay's quads (four vertices each), made when the numbers change.
-constexpr u32 MaxQuads = 48;
+constexpr u32 MaxQuads = 72;
 std::array<u32, MaxQuads * 4 * VertexWords> vertices{};
 u32 quads = 0;
 u32 clip = 0;
-/// The numbers the quads show: speed, game fps, shown fps (all three ~0u: the stats hidden), and
-/// the volume (~0u: none).
-std::array<u32, 4> made_for{~0u, ~0u, ~0u, ~0u};
+/// The numbers the quads show: speed, game fps, shown fps (all three ~0u: the stats hidden), the
+/// volume (~0u: none) and the notice (HudStats::Notice, 0: none).
+std::array<u32, 5> made_for{~0u, ~0u, ~0u, ~0u, 0};
 std::atomic<bool> stats_shown{true};
 
 void PutQuad(float x0, float y0, float x1, float y1, float u0, float v0, float u1, float v1,
@@ -88,14 +88,14 @@ void PutText(float x, float y, const char* text) {
     }
 }
 
-void Make(bool stats, u32 speed, u32 fps10, u32 shown, u32 volume) {
+void Make(bool stats, u32 speed, u32 fps10, u32 shown, u32 volume, u32 notice) {
     char speed_line[32], frame_line[32], volume_line[32];
     std::snprintf(speed_line, sizeof(speed_line), "%u%%/%u", speed, (fps10 + 5) / 10);
     std::snprintf(frame_line, sizeof(frame_line), "%.1fms/%ufps",
                   shown != 0 ? 1000.0f / static_cast<float>(shown) : 0.0f, shown);
     std::snprintf(volume_line, sizeof(volume_line), "Volume %u/30", volume);
     // The speed and frame lines, then the volume's.
-    std::array<const char*, 3> text{};
+    std::array<const char*, 4> text{};
     u32 lines = 0;
     if (stats) {
         text[lines++] = speed_line;
@@ -103,6 +103,16 @@ void Make(bool stats, u32 speed, u32 fps10, u32 shown, u32 volume) {
     }
     if (volume != ~0u) {
         text[lines++] = volume_line;
+    }
+    switch (static_cast<HudStats::Notice>(notice)) {
+    case HudStats::Notice::ScreenshotSaved:
+        text[lines++] = "Screenshot saved";
+        break;
+    case HudStats::Notice::ScreenshotFailed:
+        text[lines++] = "Screenshot failed";
+        break;
+    default:
+        break;
     }
     float width = 0.0f;
     for (u32 n = 0; n < lines; n++) {
@@ -134,7 +144,7 @@ void Init() {
     // (FontGlobalScale).
     const ImFont* font = io.Fonts->Fonts[0];
     constexpr float scale = 1.2f;
-    for (const char c : std::string_view{" 0123456789%/.fmpsVolue"}) {
+    for (const char c : std::string_view{" 0123456789%/.fmpsVolueScrnhtadil"}) {
         const ImFontGlyph* g = font->FindGlyph(static_cast<ImWchar>(c));
         ASSERT_MSG(g != nullptr && g->Codepoint == static_cast<u32>(c),
                    "stats overlay: the font has no glyph for {:?}", c);
@@ -148,24 +158,27 @@ void Init() {
 }
 
 void Draw() {
-    if (!HudStats::valid.load(std::memory_order_acquire)) {
+    if (!HudStats::valid.load(std::memory_order_acquire) || SgxdPresent::CapturingFrame()) {
         return;
     }
     // The volume while the volume keys' last step is recent (EmuWindowVita::VolumeKeys).
     const bool volume =
         sceKernelGetProcessTimeWide() < HudStats::volume_until_us.load(std::memory_order_acquire);
     const bool stats = stats_shown.load(std::memory_order_relaxed);
-    if (!stats && !volume) {
+    const bool notice =
+        sceKernelGetProcessTimeWide() < HudStats::notice_until_us.load(std::memory_order_acquire);
+    if (!stats && !volume && !notice) {
         return;
     }
-    const std::array<u32, 4> now{
+    const std::array<u32, 5> now{
         stats ? HudStats::speed_percent.load(std::memory_order_relaxed) : ~0u,
         stats ? HudStats::game_fps10.load(std::memory_order_relaxed) : ~0u,
         stats ? HudStats::shown_fps.load(std::memory_order_relaxed) : ~0u,
-        volume ? HudStats::volume_level.load(std::memory_order_relaxed) : ~0u};
+        volume ? HudStats::volume_level.load(std::memory_order_relaxed) : ~0u,
+        notice ? static_cast<u32>(HudStats::notice.load(std::memory_order_relaxed)) : 0u};
     if (now != made_for) {
         made_for = now;
-        Make(stats, now[0], now[1], now[2], now[3]);
+        Make(stats, now[0], now[1], now[2], now[3], now[4]);
     }
     auto& b = SgxdPresent::CurrentBatch();
     const u32 count = quads * 4;

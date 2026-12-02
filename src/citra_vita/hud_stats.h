@@ -22,5 +22,9 @@ inline std::atomic<bool> valid{false};
 /// volume_until_us: the system volume, 0 to 30.
 inline std::atomic<u32> volume_level{0};
 inline std::atomic<u64> volume_until_us{0};
+/// A short notice under the stats (Notice), shown until the process time notice_until_us.
+enum class Notice : u32 { None, ScreenshotSaved, ScreenshotFailed };
+inline std::atomic<Notice> notice{Notice::None};
+inline std::atomic<u64> notice_until_us{0};
 
 } // namespace VitaFrontend::HudStats

@@ -5,6 +5,7 @@
 #pragma once
 
 #include <string>
+#include <vector>
 #include "citra_vita/screen_layout.h"
 #include "common/common_types.h"
 
@@ -122,6 +123,17 @@ void WaitDrawn();
 /// last present goes on screen, as the next session counts its lists from 0 again and its
 /// fence would read as not reached. The presenting thread's, with no other presenting.
 void SessionEnded();
+
+/// Receives a captured frame: DisplayWidth x DisplayHeight pixels, A8B8G8R8, rows packed.
+using CaptureSink = void (*)(std::vector<u8>&& pixels);
+
+/// The next frame begun after this call is drawn without the stats overlay and, once it goes on
+/// screen, copied and handed to `sink` on the presenting thread (which `sink` should leave
+/// quickly). Any thread.
+void CaptureNextFrame(CaptureSink sink);
+
+/// Whether the frame being built is a capture's (the stats overlay leaves it out).
+[[nodiscard]] bool CapturingFrame();
 
 /// The next EndFrame writes its picture to ux0:data/azahar/frame_NN.ppm.
 void DumpNextFrame();

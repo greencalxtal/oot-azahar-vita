@@ -55,7 +55,9 @@ If you use an overclocking plugin, set the CPU to 500 MHz.
 - The display is set up for you the first time: one screen, stretched to fill the Vita's
   display, 2x internal resolution with a smooth filter, right stick as the C-stick.
 - START opens the mod's pause menu (items, gear, map; L/R switch tabs). Press B there and pick
-  *Mod Options* to configure the mod, including its 60 fps mode.
+  *Mod Options* to configure the mod. Its 60 fps option is turned on for you, from the second
+  launch on. If you change it yourself, the app leaves it alone.
+- PS + START takes a screenshot, saved as a PNG in `ux0:data/oot3d-azahar-vita/screenshots/`.
 - The PS button opens Azahar's menu: resolution, controls, save states. If an area runs slow,
   lower *Internal resolution* there.
 - Quitting the game closes the app.
@@ -90,6 +92,7 @@ renames it on its first start, with your saves, `.cia` and mod in it.
 |---|---|---|
 | `OOT_HIDEBOTTOM` | `1` | `0` draws the hidden bottom screen, in case an effect is missing. |
 | `OOT_MODS` | `1` | `0` removes the mod the app installed. |
+| `OOT_60FPS` | `1` | `0` doesn't turn on the mod's 60 fps option. |
 | `OOT_DEFAULTS` | `1` | `0` skips the first-run display settings. |
 | `OOT_COMPRESS` | `0` | `1` keeps the decrypted game compressed: less space, slower loads. |
 | `OOT_AUTOQUIT` | `0` | For testing: quit after N seconds. |

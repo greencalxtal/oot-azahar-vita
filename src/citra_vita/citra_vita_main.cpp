@@ -3021,6 +3021,7 @@ void RunOot3dEdition(Core::System& system, VitaFrontend::EmuWindowVita& window,
     }
     Oot3d::InstallMods(game.title_id, show);
     ui.ClearStatusMessage();
+    Oot3d::DefaultModTo60Fps(game.title_id);
     Oot3d::ApplyFirstRunSettings(game.path);
     Oot3d::ApplyRuntimeSwitches();
     LOG_INFO(Frontend, "oot3d: starting {} ({:016X})", game.path, game.title_id);
